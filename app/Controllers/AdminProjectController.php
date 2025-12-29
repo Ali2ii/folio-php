@@ -27,6 +27,22 @@ final class AdminProjectController
         }
     }
 
+    private function normalizeProjectPost(array $post): array
+    {
+        $data = $post;
+        // Normalize slug
+        $data['slug'] = trim((string)($post['slug'] ?? ''));
+        // Normalize tech_stack (accept array or string). Store as comma-separated string for DB compatibility.
+        $rawStack = $post['tech_stack'] ?? '';
+        if (is_array($rawStack)) {
+            $stack = array_values(array_filter(array_map('strval', $rawStack), fn($v) => trim($v) !== ''));
+            $data['tech_stack'] = implode(',', $stack);
+        } else {
+            $data['tech_stack'] = trim((string)$rawStack);
+        }
+        return $data;
+    }
+
     public function index(): void
     {
         $this->requireAuth();
@@ -55,6 +71,9 @@ final class AdminProjectController
                 }
                 $data['image_path'] = (string)$upload['path'];
             }
+
+            // Ensure slug and tech_stack are passed to model
+            $data = $this->normalizeProjectPost($data);
 
             $this->projects->create($data);
             $_SESSION['flash_success'] = 'Project created successfully';
@@ -100,6 +119,9 @@ final class AdminProjectController
             }
             $data['image_path'] = (string)$upload['path'];
         }
+
+        // Ensure slug and tech_stack are passed to model
+        $data = $this->normalizeProjectPost($data);
 
         $this->projects->update($id, $data);
         $_SESSION['flash_success'] = 'Project updated successfully';

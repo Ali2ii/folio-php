@@ -38,7 +38,6 @@ $router->get('/', function () {
 
 // Auth routes
 $router->get('/admin/login', function () {
-    // Render login page
     $authView = __DIR__ . '/../app/Views/auth/login.php';
     if (is_file($authView)) {
         require $authView;
@@ -72,12 +71,12 @@ $router->get('/admin/projects', function () {
 
 $router->get('/admin/projects/create', function () {
     $controller = new AdminProjectController();
-    $controller->create(); // GET -> render form
+    $controller->create();
 });
 
 $router->post('/admin/projects', function () {
     $controller = new AdminProjectController();
-    $controller->create(); // POST -> handle create and redirect
+    $controller->create();
 });
 
 $router->get('/admin/projects/edit/{id}', function (array $params) {
