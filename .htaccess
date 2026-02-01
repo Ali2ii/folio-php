@@ -1,16 +1,9 @@
-# Deny direct access to app and sensitive files
 <IfModule mod_rewrite.c>
-  RewriteEngine On
-
-  # Block access to app directory
-  RewriteRule ^app/ - [F,L]
-
-  # Block .env and config exposure
-  RewriteRule \.env$ - [F,L]
-
-  # Route all requests to public/index.php
-  RewriteCond %{REQUEST_URI} !^/public/
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^ public/index.php [L]
+    RewriteEngine On
+    
+    # حذف RewriteBase سخت‌کد شده برای سازگاری با هر پوشه‌ای
+    # تمام درخواست‌هایی که فایل یا پوشه واقعی نیستند را به index.php بفرست
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [QSA,L]
 </IfModule>

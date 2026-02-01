@@ -15,6 +15,7 @@ final class Project
         $this->db = Database::getInstance();
     }
 
+    // گرفتن همه پروژه‌ها
     public function getAll(): array
     {
         $stmt = $this->db->query(
@@ -24,6 +25,7 @@ final class Project
         return array_map(fn(array $r) => $this->prepareForFrontend($r), $rows);
     }
 
+    // گرفتن یک پروژه با ID (متد مورد نیاز شما)
     public function getById(int $id): ?array
     {
         $stmt = $this->db->prepare(
@@ -36,6 +38,12 @@ final class Project
             return null;
         }
         return $this->prepareForFrontend($row);
+    }
+
+    // متد قدیمی برای سازگاری (اگر جایی find صدا زده شد، این کار می‌کند)
+    public function find(int $id): ?array
+    {
+        return $this->getById($id);
     }
 
     public function create(array $data): int
@@ -73,15 +81,6 @@ final class Project
         return $stmt->execute();
     }
 
-    public function getAsJson(int $id): string
-    {
-        $stmt = $this->db->prepare('SELECT * FROM projects WHERE id = :id');
-        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
-        $stmt->execute();
-        $row = $stmt->fetch();
-        return json_encode($row ?: [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-    }
-
     private function prepareForFrontend(array $row): array
     {
         return [
@@ -89,6 +88,8 @@ final class Project
             'title' => (string)$row['title'],
             'description' => (string)$row['description'],
             'image' => (string)($row['image_path'] ?? ''),
+            // سازگاری با کدهای مختلف (image یا image_path)
+            'image_path' => (string)($row['image_path'] ?? ''),
             'slug' => (string)($row['slug'] ?? ''),
             'tech_stack' => (string)($row['tech_stack'] ?? ''),
             'created_at' => isset($row['created_at']) ? (string)$row['created_at'] : '',

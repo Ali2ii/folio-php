@@ -1,297 +1,235 @@
 <?php
-// Installation Wizard - Cyberpunk Terminal Style with Shared Hosting Fallback
-// - Keeps CRT/Neon UI exactly the same
-// - If writing config.php fails (permissions), continue migrations/admin creation
-//   and show manual config copy instructions on the success screen.
+// Installer System v2.0 - Secure & Professional
+declare(strict_types=1);
 
-spl_autoload_register(function (string $class): void {
-    $prefix = 'App\\';
-    $baseDir = __DIR__ . '/../app/';
-    if (strncmp($prefix, $class, strlen($prefix)) !== 0) return;
-    $relative = substr($class, strlen($prefix));
-    $file = $baseDir . str_replace('\\', '/', $relative) . '.php';
-    if (is_file($file)) require $file;
-});
+session_start();
 
-use App\Core\Security;
-Security::startSecureSession();
+// مسیرهای مهم
+$baseDir = __DIR__ . '/../';
+$configFile = $baseDir . 'config.php';
+$lockFile = $baseDir . 'installed.lock';
 
-$lockPath   = __DIR__ . '/../config/installed.lock';
-$configPath = __DIR__ . '/../config.php';
-
-// Base path helper for subdirectory deployments
-$scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
-$base = $scriptDir === '' ? '' : $scriptDir;
-
-// If lock exists -> silent redirect (no leakage)
-if (is_file($lockPath)) {
-    header('Location: /admin/login');
-    exit;
+// ۱. بررسی امنیتی: اگر قبلاً نصب شده، اجازه اجرا نده
+if (file_exists($lockFile)) {
+    die('<div style="font-family:sans-serif;text-align:center;padding:50px;color:#e11d48;background:#0f172a;height:100vh;display:flex;flex-direction:column;justify-content:center;">
+        <h1 style="font-size:3rem;">System Locked 🔒</h1>
+        <p>The application is already installed.</p>
+        <p>To reinstall, please delete the <code>installed.lock</code> file from your root directory.</p>
+    </div>');
 }
 
-// Helpers
-function h(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-function csrf_token(): string { return Security::csrfToken(); }
-function verify_csrf(?string $t): bool { return Security::validateCsrf($t); }
+// تابع‌های کمکی
+function clean($data) { return htmlspecialchars(trim($data)); }
+function redirect($step) { header("Location: ?step=$step"); exit; }
 
-function get_pdo(array $db): PDO {
-    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
-        $db['host'] ?? '127.0.0.1', (int)($db['port'] ?? 3306), $db['name'] ?? ''
-    );
-    return new PDO($dsn, $db['user'] ?? '', $db['pass'] ?? '', [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-    ]);
-}
+// مدیریت مراحل نصب
+$step = $_GET['step'] ?? '1';
+$error = '';
+$success = '';
 
-function generate_config_content(array $db): string {
-    return sprintf(
-        "<?php\ndeclare(strict_types=1);\n\nreturn [\n    'DB_HOST' => '%s',\n    'DB_PORT' => %d,\n    'DB_NAME' => '%s',\n    'DB_USER' => '%s',\n    'DB_PASS' => '%s',\n];\n",
-        addslashes($db['host'] ?? '127.0.0.1'),
-        (int)($db['port'] ?? 3306),
-        addslashes($db['name'] ?? ''),
-        addslashes($db['user'] ?? ''),
-        addslashes($db['pass'] ?? '')
-    );
-}
+// پردازش فرم‌ها
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    
+    // مرحله ۱: تنظیم دیتابیس
+    if ($step == '1') {
+        $host = $_POST['host'] ?? '127.0.0.1';
+        $name = $_POST['name'] ?? '';
+        $user = $_POST['user'] ?? '';
+        $pass = $_POST['pass'] ?? '';
 
-$step = isset($_GET['step']) ? (int)$_GET['step'] : 1;
-$error = null;
-$manualConfigNeeded = false;
-$generatedConfig = '';
-
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    $postStep = (int)($_POST['step'] ?? 1);
-
-    if (!verify_csrf(isset($_POST['csrf']) && is_string($_POST['csrf']) ? $_POST['csrf'] : null)) {
-        $error = 'Invalid session token.';
-        $step = $postStep;
-    } elseif ($postStep === 1) {
-        // Step 1: Test database connection
-        $db = [
-            'host' => trim((string)($_POST['db_host'] ?? '127.0.0.1')),
-            'port' => (int)($_POST['db_port'] ?? 3306),
-            'name' => trim((string)($_POST['db_name'] ?? '')),
-            'user' => trim((string)($_POST['db_user'] ?? '')),
-            'pass' => (string)($_POST['db_pass'] ?? ''),
-        ];
-        if ($db['name'] === '' || $db['user'] === '') {
-            $error = 'Please provide database name and user.';
-            $step = 1;
-        } else {
-            try {
-                $pdo = get_pdo($db); // probe
-                $_SESSION['installer']['db'] = $db;
-                header('Location: ' . $base . '/install.php?step=2');
-                exit;
-            } catch (Throwable $e) {
-                // Keep message generic to avoid leakage
-                $error = 'Connection failed. Please verify credentials and privileges.';
-                $step = 1;
+        try {
+            // تست اتصال
+            $dsn = "mysql:host=$host;dbname=$name;charset=utf8mb4";
+            $pdo = new PDO($dsn, $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            
+            // ذخیره اطلاعات در سشن برای مراحل بعد
+            $_SESSION['db_config'] = compact('host', 'name', 'user', 'pass');
+            
+            // ساخت محتوای فایل کانفیگ
+            $configContent = "<?php\ndeclare(strict_types=1);\n\nreturn [\n    'DB_HOST' => '$host',\n    'DB_PORT' => 3306,\n    'DB_NAME' => '$name',\n    'DB_USER' => '$user',\n    'DB_PASS' => '$pass',\n];\n";
+            
+            // تلاش برای نوشتن فایل config.php
+            if (@file_put_contents($configFile, $configContent)) {
+                redirect('2');
+            } else {
+                // اگر دسترسی نوشتن نبود، به کاربر نشان بده
+                $_SESSION['manual_config'] = $configContent;
+                redirect('manual');
             }
+
+        } catch (PDOException $e) {
+            $error = "Connection Failed: " . $e->getMessage();
         }
-    } elseif ($postStep === 2) {
-        // Step 2: Attempt config write; ALWAYS run migrations and admin creation
-        $db = $_SESSION['installer']['db'] ?? null;
-        $username = trim((string)($_POST['admin_user'] ?? ''));
-        $password = (string)($_POST['admin_pass'] ?? '');
-        if (!is_array($db)) {
-            $error = 'Missing database credentials from Step 1.';
-            $step = 2;
-        } elseif ($username === '' || $password === '') {
-            $error = 'Please provide admin username and password.';
-            $step = 2;
+    }
+
+    // مرحله ۲: ساخت جداول و ادمین
+    if ($step == '2') {
+        $adminUser = $_POST['username'] ?? '';
+        $adminPass = $_POST['password'] ?? '';
+
+        if (strlen($adminPass) < 6) {
+            $error = "Password must be at least 6 characters.";
         } else {
+            $dbParams = $_SESSION['db_config'];
             try {
-                $pdo = get_pdo($db);
+                $dsn = "mysql:host={$dbParams['host']};dbname={$dbParams['name']};charset=utf8mb4";
+                $pdo = new PDO($dsn, $dbParams['user'], $dbParams['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 
-                // A) Attempt automatic config write (may fail on shared hosting)
-                $configContent = generate_config_content($db);
-                $written = @file_put_contents($configPath, $configContent, LOCK_EX);
-                if ($written === false) {
-                    $manualConfigNeeded = true; // continue regardless
-                    $generatedConfig = $configContent;
-                }
+                // الف) ساخت جداول
+                $sql = "
+                CREATE TABLE IF NOT EXISTS admins (
+                    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    username VARCHAR(50) UNIQUE NOT NULL,
+                    password_hash VARCHAR(255) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-                // B) Run migrations (DDL autocommits in MySQL)
-                $pdo->exec(<<<SQL
-CREATE TABLE IF NOT EXISTS admins (
-  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  username VARCHAR(190) NOT NULL UNIQUE,
-  password_hash VARCHAR(255) NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-SQL);
-                $pdo->exec(<<<SQL
-CREATE TABLE IF NOT EXISTS projects (
-  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  title VARCHAR(255) NOT NULL,
-  description TEXT NOT NULL,
-  image_path VARCHAR(255) DEFAULT '',
-  slug VARCHAR(255) DEFAULT '',
-  tech_stack VARCHAR(255) DEFAULT '',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX (slug)
-) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-SQL);
+                CREATE TABLE IF NOT EXISTS projects (
+                    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    title VARCHAR(255) NOT NULL,
+                    slug VARCHAR(255) DEFAULT '',
+                    description TEXT,
+                    image_path VARCHAR(255),
+                    tech_stack VARCHAR(255),
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+                
+                $pdo->exec($sql);
 
-                // C) Create admin user (idempotent)
-                $stmt = $pdo->prepare('SELECT id FROM admins WHERE username = :u LIMIT 1');
-                $stmt->execute([':u' => $username]);
-                if (!$stmt->fetch()) {
-                    $hash = password_hash($password, PASSWORD_DEFAULT);
-                    $stmt = $pdo->prepare('INSERT INTO admins (username, password_hash) VALUES (:u, :p)');
-                    $stmt->execute([':u' => $username, ':p' => $hash]);
-                }
+                // ب) ساخت ادمین
+                $hash = password_hash($adminPass, PASSWORD_DEFAULT);
+                $stmt = $pdo->prepare("INSERT INTO admins (username, password_hash) VALUES (:u, :p)");
+                $stmt->execute([':u' => $adminUser, ':p' => $hash]);
 
-                // D) Only create lock if config was written successfully
-                if (!$manualConfigNeeded) {
-                    @file_put_contents($lockPath, (string)time());
-                    unset($_SESSION['installer']);
-                }
+                // ج) ایجاد قفل امنیتی
+                file_put_contents($lockFile, "INSTALLED ON " . date('Y-m-d H:i:s'));
+                
+                // پاک کردن سشن
+                session_destroy();
+                redirect('finish');
 
-                $step = 3; // Success screen
-                // If app is in a subdirectory, normalize the current URL to step=3
-                if (!headers_sent()) {
-                    $qs = strpos($_SERVER['REQUEST_URI'] ?? '', 'step=3') === false;
-                    if ($qs) {
-                        $self = ($base ?: '') . '/install.php?step=3';
-                        header('Location: ' . $self);
-                        exit;
-                    }
-                }
-            } catch (Throwable $e) {
-                $error = 'Installation error. Please verify database privileges.';
-                $step = 2;
+            } catch (Exception $e) {
+                $error = "Installation Error: " . $e->getMessage();
             }
         }
     }
 }
 ?>
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Installation Wizard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    :root { --scan:#14ffec; --bg:#0a0f14; }
-    body { background: radial-gradient(1200px 600px at 50% -20%, rgba(20,255,236,.05), transparent), var(--bg); }
-    .crt { position:relative; }
-    .crt:before { content:''; position:absolute; inset:0; background: repeating-linear-gradient(transparent 0 2px, rgba(255,255,255,.02) 2px 4px); pointer-events:none; mix-blend-mode:overlay; }
-    .neon { text-shadow: 0 0 8px rgba(20,255,236,.8), 0 0 24px rgba(20,255,236,.4); }
-    .panel { border:1px solid rgba(20,255,236,.25); box-shadow: 0 0 0 1px rgba(20,255,236,.08) inset; background: rgba(10,15,20,.6); backdrop-filter: blur(2px); }
-    .scanline { position:relative; overflow:hidden; }
-    .scanline:after { content:''; position:absolute; top:-100%; left:0; right:0; height:120%; background: linear-gradient(to bottom, transparent 0%, rgba(20,255,236,.07) 2%, transparent 3%); animation: scan 5s linear infinite; }
-    @keyframes scan { 0%{ top:-100%; } 100%{ top:100%; } }
-    .caret:after { content:'_'; animation: blink 1.2s steps(1) infinite; }
-    @keyframes blink { 50% { opacity: 0; } }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Installer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #0f172a; color: #e2e8f0; font-family: system-ui, sans-serif; }
+        .input-field { width: 100%; background: #1e293b; border: 1px solid #334155; padding: 10px; border-radius: 6px; color: white; margin-top: 5px; }
+        .btn { background: #2563eb; color: white; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn:hover { background: #1d4ed8; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+    </style>
 </head>
-<body class="min-h-screen text-[13px] text-emerald-200 crt">
-  <div class="mx-auto max-w-3xl px-4 py-10">
-    <div class="mb-8 text-center">
-      <div class="mx-auto inline-flex items-center gap-3">
-        <svg width="28" height="28" viewBox="0 0 24 24" class="text-teal-400"><path fill="currentColor" d="M12 2L2 7l10 5l10-5zm10 7l-10 5l-10-5v8l10 5l10-5z"/></svg>
-        <h1 class="neon text-2xl font-semibold tracking-wide text-teal-300">System Installer</h1>
-      </div>
-      <p class="mt-2 text-emerald-300/70">status: <span class="text-teal-400">awaiting_input</span><span class="caret"></span></p>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+<div class="glass w-full max-w-lg p-8 rounded-2xl shadow-2xl">
+    
+    <div class="mb-6 text-center">
+        <h1 class="text-2xl font-bold text-white">🚀 System Installer</h1>
+        <p class="text-slate-400 text-sm">Automated Setup Wizard</p>
     </div>
 
     <?php if ($error): ?>
-      <div class="panel mb-6 rounded border border-rose-500/30 bg-rose-900/10 p-4 text-rose-200">
-        <div class="flex items-center gap-2">
-          <svg width="18" height="18" viewBox="0 0 24 24" class="text-rose-400"><path fill="currentColor" d="M11 15h2v2h-2zm0-8h2v6h-2z"/></svg>
-          <span><?= h($error) ?></span>
+        <div class="bg-red-500/20 border border-red-500/50 text-red-200 p-3 rounded mb-4 text-sm">
+            <?= $error ?>
         </div>
-      </div>
     <?php endif; ?>
 
-    <div class="panel scanline rounded p-5">
-      <div class="mb-4 flex items-center justify-between">
-        <div class="flex items-center gap-2 text-emerald-300">
-          <span class="inline-flex h-2 w-2 animate-pulse rounded-full bg-teal-400"></span>
-          <span>step <?= (int)($step <= 2 ? $step : 2) ?> of 2</span>
-        </div>
-        <div class="text-emerald-300/70">mode: secure_bootstrap</div>
-      </div>
-
-      <?php if ($step === 1): ?>
-        <form method="post" class="space-y-4">
-          <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-          <input type="hidden" name="step" value="1">
-
-          <div>
-            <label class="mb-1 block text-emerald-300">DB Host</label>
-            <input name="db_host" type="text" value="<?= h($_POST['db_host'] ?? '127.0.0.1') ?>" class="w-full rounded border border-teal-500/30 bg-black/40 px-3 py-2 text-emerald-100 outline-none focus:border-teal-400" placeholder="127.0.0.1" />
-          </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label class="mb-1 block text-emerald-300">DB Name</label>
-              <input name="db_name" type="text" value="<?= h($_POST['db_name'] ?? '') ?>" class="w-full rounded border border-teal-500/30 bg-black/40 px-3 py-2 text-emerald-100 outline-none focus:border-teal-400" placeholder="portfolio" />
-            </div>
-            <div>
-              <label class="mb-1 block text-emerald-300">DB Port</label>
-              <input name="db_port" type="number" value="<?= h((string)($_POST['db_port'] ?? '3306')) ?>" class="w-full rounded border border-teal-500/30 bg-black/40 px-3 py-2 text-emerald-100 outline-none focus:border-teal-400" />
-            </div>
-          </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label class="mb-1 block text-emerald-300">DB User</label>
-              <input name="db_user" type="text" value="<?= h($_POST['db_user'] ?? '') ?>" class="w-full rounded border border-teal-500/30 bg-black/40 px-3 py-2 text-emerald-100 outline-none focus:border-teal-400" />
-            </div>
-            <div>
-              <label class="mb-1 block text-emerald-300">DB Pass</label>
-              <input name="db_pass" type="password" value="<?= h($_POST['db_pass'] ?? '') ?>" class="w-full rounded border border-teal-500/30 bg-black/40 px-3 py-2 text-emerald-100 outline-none focus:border-teal-400" />
-            </div>
-          </div>
-
-          <div class="mt-6 flex justify-end">
-            <button type="submit" class="rounded border border-teal-500/40 bg-teal-500/20 px-4 py-2 text-teal-200 hover:bg-teal-500/30">Connect ▶</button>
-          </div>
-        </form>
-
-      <?php elseif ($step === 2): ?>
-        <form method="post" class="space-y-4">
-          <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-          <input type="hidden" name="step" value="2">
-          <div>
-            <label class="mb-1 block text-emerald-300">Admin Username</label>
-            <input name="admin_user" type="text" value="<?= h($_POST['admin_user'] ?? '') ?>" class="w-full rounded border border-teal-500/30 bg-black/40 px-3 py-2 text-emerald-100 outline-none focus:border-teal-400" />
-          </div>
-          <div>
-            <label class="mb-1 block text-emerald-300">Admin Password</label>
-            <input name="admin_pass" type="password" class="w-full rounded border border-teal-500/30 bg-black/40 px-3 py-2 text-emerald-100 outline-none focus:border-teal-400" />
-          </div>
-          <div class="mt-6 flex justify-between text-emerald-300/80">
-            <span>actions: write_config, migrate, create_admin<?= $manualConfigNeeded ? ', manual_fallback' : '' ?></span>
-            <button type="submit" class="rounded border border-teal-500/40 bg-teal-500/20 px-4 py-2 text-teal-200 hover:bg-teal-500/30">Initialize ▶</button>
-          </div>
-        </form>
-      <?php elseif ($step === 3): ?>
+    <?php if ($step == '1'): ?>
+    <form method="post">
         <div class="space-y-4">
-          <div class="neon text-center text-xl font-semibold text-teal-300">Installation Complete</div>
-          <?php if ($manualConfigNeeded): ?>
-            <div class="rounded border border-amber-500/40 bg-amber-500/10 p-4 text-amber-100">
-              <div class="mb-2 font-semibold">⚠️ Manual Action Required</div>
-              <p class="mb-2 text-sm">The system could not create <span class="font-mono">config.php</span> automatically. Please create a file named <span class="font-mono">config.php</span> in the root folder and paste this code:</p>
-              <textarea class="mt-2 h-44 w-full rounded border border-amber-400/40 bg-black/50 p-2 font-mono text-xs text-emerald-300" readonly><?= h($generatedConfig) ?></textarea>
+            <div>
+                <label class="text-sm text-slate-300">Database Host</label>
+                <input type="text" name="host" value="127.0.0.1" class="input-field" required>
             </div>
-          <?php endif; ?>
-          <div class="flex items-center justify-between">
-            <div class="text-emerald-300/80">status: ready • database migrated • admin created</div>
-            <a href="/admin/login" class="rounded border border-teal-500/40 bg-teal-500/20 px-4 py-2 text-teal-200 hover:bg-teal-500/30">Proceed to Login ▶</a>
-          </div>
+            <div>
+                <label class="text-sm text-slate-300">Database Name</label>
+                <input type="text" name="name" placeholder="portfolio_db" class="input-field" required>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="text-sm text-slate-300">Username</label>
+                    <input type="text" name="user" placeholder="root" class="input-field" required>
+                </div>
+                <div>
+                    <label class="text-sm text-slate-300">Password</label>
+                    <input type="password" name="pass" class="input-field">
+                </div>
+            </div>
+            <button type="submit" class="btn w-full mt-4">Next: Test Connection &rarr;</button>
         </div>
-      <?php endif; ?>
+    </form>
+    
+    <?php elseif ($step == 'manual'): ?>
+    <div class="space-y-4">
+        <div class="bg-yellow-500/20 border border-yellow-500/50 p-3 rounded text-yellow-200 text-sm">
+            ⚠️ Warning: Could not write <code>config.php</code> automatically.
+        </div>
+        <p class="text-sm text-slate-300">Please create a file named <code>config.php</code> in the root folder and paste this code:</p>
+        <textarea readonly class="w-full h-40 bg-black/50 text-green-400 font-mono text-xs p-3 rounded border border-slate-700"><?= $_SESSION['manual_config'] ?? '' ?></textarea>
+        <a href="?step=2" class="btn block text-center w-full">I have created the file &rarr;</a>
     </div>
 
-    <div class="mt-6 text-center text-emerald-300/50">
-      <span>security: hardened_session • csrf_protected • minimal_error_leakage</span>
+    <?php elseif ($step == '2'): ?>
+    <form method="post">
+        <div class="space-y-4">
+            <h3 class="text-lg font-semibold text-white border-b border-slate-700 pb-2">Create Admin Account</h3>
+            <div>
+                <label class="text-sm text-slate-300">Admin Username</label>
+                <input type="text" name="username" class="input-field" required>
+            </div>
+            <div>
+                <label class="text-sm text-slate-300">Admin Password</label>
+                <input type="password" name="password" class="input-field" required minlength="6">
+            </div>
+            <button type="submit" class="btn w-full bg-green-600 hover:bg-green-700">Install System &rarr;</button>
+        </div>
+    </form>
+
+    <?php elseif ($step == 'finish'): ?>
+    <div class="text-center space-y-4">
+        <div class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto shadow-lg shadow-green-500/50">
+            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        </div>
+        <h2 class="text-2xl font-bold text-white">Installation Complete!</h2>
+        <p class="text-slate-400">The database tables and admin account are ready.</p>
+        <div class="bg-blue-500/10 border border-blue-500/30 p-4 rounded text-left text-sm text-blue-200">
+            <strong>🔒 Security Note:</strong><br>
+            A lock file (<code>installed.lock</code>) has been created to prevent re-installation.
+        </div>
+        <div class="grid grid-cols-2 gap-4 mt-6">
+            <a href="/" class="btn bg-slate-700 hover:bg-slate-600 text-center">View Website</a>
+            <a href="/admin/login" class="btn bg-green-600 hover:bg-green-500 text-center">Login Admin</a>
+        </div>
+        
+        <?php if (file_exists(__FILE__)): ?>
+        <form method="post" action="" onsubmit="return confirm('Are you sure?');" class="mt-4">
+            <input type="hidden" name="delete_installer" value="1">
+            <p class="text-xs text-slate-500 mb-2">For maximum security:</p>
+            <button type="submit" class="text-red-400 text-xs hover:text-red-300 underline">Click here to delete install.php</button>
+        </form>
+        <?php 
+        if (isset($_POST['delete_installer'])) {
+            unlink(__FILE__);
+            echo "<script>alert('Installer deleted!'); window.location='/admin/login';</script>";
+        }
+        ?>
+        <?php endif; ?>
     </div>
-  </div>
+    <?php endif; ?>
+
+</div>
+
 </body>
 </html>
