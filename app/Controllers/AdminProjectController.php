@@ -3,21 +3,20 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\Security;
 use App\Models\Project;
 use App\Traits\SecureFileUpload;
-use App\Core\App;
+use App\Core\Security;
 
 class AdminProjectController
 {
     use SecureFileUpload;
 
-    // نمایش لیست پروژه‌ها (داشبورد)
+    // نمایش لیست پروژه‌ها
     public function index(): void
     {
-        $projectModel = new Project();
-        $projects = $projectModel->getAll();
-
+        $model = new Project();
+        $projects = $model->getAll();
+        
         $title = 'Dashboard';
         $content = __DIR__ . '/../Views/admin/dashboard.php';
         require __DIR__ . '/../Views/layouts/admin.php';
@@ -26,66 +25,18 @@ class AdminProjectController
     // ایجاد پروژه جدید
     public function create(): void
     {
-        // اگر فرم ارسال شده بود
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $this->handleStore();
+            $this->handleSave();
             return;
         }
 
-        // نمایش فرم
-        $project = [];
-        $title = 'Create Project';
-        $formAction = '/admin/projects'; // در روتر جدید نیازی به App::url در اکشن فرم نیست چون نسبی عمل میکند
-        
+        $project = []; // فرم خالی
+        $title = 'New Project';
         $content = __DIR__ . '/../Views/admin/form.php';
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    // منطق ذخیره پروژه
-    private function handleStore(): void
-    {
-        $csrf = $_POST['csrf'] ?? '';
-        
-        if (!Security::validateCsrfToken($csrf)) {
-            $_SESSION['flash_error'] = 'Security Token Error (CSRF). Try again.';
-            header('Location: /admin/projects/create');
-            exit;
-        }
-
-        // آپلود عکس (با متد بهینه‌ساز جدید)
-        $imagePath = null;
-        if (!empty($_FILES['image']['name'])) {
-            // توجه: متد uploadImage را در Trait اضافه کردیم
-            $uploadResult = $this->uploadImage($_FILES['image']); 
-            if ($uploadResult['success']) {
-                $imagePath = $uploadResult['path'];
-            } else {
-                $_SESSION['flash_error'] = $uploadResult['message'];
-                header('Location: /admin/projects/create');
-                exit;
-            }
-        }
-
-        $data = [
-            'title' => $_POST['title'] ?? '',
-            'description' => $_POST['description'] ?? '',
-            'tech_stack' => $this->normalizeTechStack($_POST['tech_stack'] ?? ''),
-            'image_path' => $imagePath,
-            'slug' => $this->slugify($_POST['title'] ?? '')
-        ];
-
-        $model = new Project();
-        if ($model->create($data)) {
-            $_SESSION['flash_success'] = 'Project created successfully!';
-            header('Location: /admin/projects');
-        } else {
-            $_SESSION['flash_error'] = 'Database Error: Could not save project.';
-            header('Location: /admin/projects/create');
-        }
-        exit;
-    }
-
-    // فرم ویرایش
+    // ویرایش پروژه
     public function edit(array $params): void
     {
         $id = (int)($params['id'] ?? 0);
@@ -99,116 +50,186 @@ class AdminProjectController
         }
 
         $title = 'Edit Project';
-        $formAction = '/admin/projects/edit/' . $id;
-        
         $content = __DIR__ . '/../Views/admin/form.php';
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    // منطق آپدیت
+    // بروزرسانی پروژه
     public function update(array $params): void
     {
         $id = (int)($params['id'] ?? 0);
-        $csrf = $_POST['csrf'] ?? '';
-
-        if (!Security::validateCsrfToken($csrf)) {
-            $_SESSION['flash_error'] = 'CSRF validation failed.';
-            header('Location: /admin/projects/edit/' . $id);
-            exit;
-        }
-
-        $model = new Project();
-        $currentProject = $model->getById($id);
-        if (!$currentProject) {
-            header('Location: /admin/projects'); 
-            exit;
-        }
-
-        $imagePath = $currentProject['image_path']; 
-
-        // آپلود عکس جدید
-        if (!empty($_FILES['image']['name'])) {
-            $upload = $this->uploadImage($_FILES['image']);
-            if ($upload['success']) {
-                // حذف عکس قدیمی
-                $oldFile = __DIR__ . '/../../public' . $currentProject['image_path'];
-                if (!empty($currentProject['image_path']) && file_exists($oldFile)) {
-                    @unlink($oldFile);
-                }
-                $imagePath = $upload['path'];
-            } else {
-                $_SESSION['flash_error'] = $upload['message'];
-                header('Location: /admin/projects/edit/' . $id);
-                exit;
-            }
-        }
-
-        $data = [
-            'title' => $_POST['title'] ?? '',
-            'description' => $_POST['description'] ?? '',
-            'tech_stack' => $this->normalizeTechStack($_POST['tech_stack'] ?? ''),
-            'image_path' => $imagePath,
-            'slug' => $this->slugify($_POST['title'] ?? '')
-        ];
-
-        if ($model->update($id, $data)) {
-            $_SESSION['flash_success'] = 'Project updated successfully.';
-            header('Location: /admin/projects');
-        } else {
-            $_SESSION['flash_error'] = 'Failed to update project.';
-            header('Location: /admin/projects/edit/' . $id);
-        }
-        exit;
+        $this->handleSave($id);
     }
 
     // حذف پروژه
     public function delete(array $params): void
     {
         $id = (int)($params['id'] ?? 0);
-        $csrf = $_POST['csrf'] ?? '';
-
-        if (!Security::validateCsrfToken($csrf)) {
-            $_SESSION['flash_error'] = 'Invalid CSRF Token.';
-            header('Location: /admin/projects');
-            exit;
-        }
-
         $model = new Project();
+        
+        // دریافت اطلاعات برای حذف تصویر
         $project = $model->getById($id);
-
-        if ($project) {
-            // حذف تصویر
-            $file = __DIR__ . '/../../public' . $project['image_path'];
-            if (!empty($project['image_path']) && file_exists($file)) {
-                @unlink($file);
+        
+        if ($project && $model->delete($id)) {
+            // حذف تصویر از هاست
+            if (!empty($project['image_path'])) {
+                // تبدیل آدرس دیتابیس به مسیر فیزیکی
+                // مسیر دیتابیس: /uploads/file.webp
+                // مسیر فیزیکی: .../public/uploads/file.webp
+                $docRoot = rtrim($_SERVER['DOCUMENT_ROOT'], '/');
+                $isPublicRoot = str_ends_with($docRoot, '/public') || str_ends_with($docRoot, '/public_html');
+                $realPath = $docRoot . ($isPublicRoot ? '' : '/public') . $project['image_path'];
+                
+                if (file_exists($realPath)) {
+                    @unlink($realPath);
+                }
             }
             
-            $model->delete($id);
-            $_SESSION['flash_success'] = 'Project deleted.';
-        } else {
-            $_SESSION['flash_error'] = 'Project not found.';
-        }
+            // >>> آپدیت خودکار سایت‌مپ <<<
+            $this->updateSitemap();
 
+            $_SESSION['flash_success'] = 'Project deleted successfully.';
+        } else {
+            $_SESSION['flash_error'] = 'Failed to delete project.';
+        }
+        
         header('Location: /admin/projects');
         exit;
     }
 
-    // تبدیل تگ‌ها به JSON
-    private function normalizeTechStack(string $input): string
+    // متد کمکی برای ذخیره (مشترک بین Create و Update)
+    private function handleSave(?int $id = null): void
     {
-        $tags = array_map('trim', explode(',', $input));
-        $tags = array_filter($tags);
-        return json_encode(array_values($tags), JSON_UNESCAPED_UNICODE);
+        $csrf = $_POST['csrf'] ?? '';
+        if (!Security::validateCsrfToken($csrf)) {
+            $_SESSION['flash_error'] = 'Security Token Error.';
+            header('Location: /admin/projects');
+            exit;
+        }
+
+        $title = trim($_POST['title'] ?? '');
+        
+        if (empty($title)) {
+            $_SESSION['flash_error'] = 'Title is required.';
+            header('Location: ' . ($id ? "/admin/projects/edit/$id" : '/admin/projects/create'));
+            exit;
+        }
+
+        $data = [
+            'title' => $title,
+            'slug' => $this->slugify($title),
+            'description' => trim($_POST['description'] ?? ''),
+            'tech_stack' => trim($_POST['tech_stack'] ?? ''),
+            'seo_title' => trim($_POST['seo_title'] ?? ''),
+            'seo_desc' => trim($_POST['seo_desc'] ?? ''),
+            'seo_keywords' => trim($_POST['seo_keywords'] ?? ''),
+        ];
+
+        // مدیریت آپلود تصویر
+        if (!empty($_FILES['image']['name'])) {
+            $upload = $this->uploadImage($_FILES['image']);
+            if ($upload['success']) {
+                $data['image_path'] = $upload['path'];
+                
+                // اگر آپدیت است، تصویر قبلی را پاک کن
+                if ($id) {
+                    $model = new Project();
+                    $old = $model->getById($id);
+                    if ($old && !empty($old['image_path'])) {
+                         $docRoot = rtrim($_SERVER['DOCUMENT_ROOT'], '/');
+                         $isPublicRoot = str_ends_with($docRoot, '/public') || str_ends_with($docRoot, '/public_html');
+                         $oldPath = $docRoot . ($isPublicRoot ? '' : '/public') . $old['image_path'];
+                         if (file_exists($oldPath)) @unlink($oldPath);
+                    }
+                }
+            } else {
+                $_SESSION['flash_error'] = $upload['message'];
+                header('Location: ' . ($id ? "/admin/projects/edit/$id" : '/admin/projects/create'));
+                exit;
+            }
+        }
+
+        $model = new Project();
+        
+        if ($id) {
+            $success = $model->update($id, $data);
+        } else {
+            $success = $model->create($data);
+        }
+
+        if ($success) {
+            // >>> آپدیت خودکار سایت‌مپ <<<
+            $this->updateSitemap();
+            
+            $_SESSION['flash_success'] = 'Project saved successfully.';
+            header('Location: /admin/projects');
+        } else {
+            $_SESSION['flash_error'] = 'Database Error.';
+            header('Location: ' . ($id ? "/admin/projects/edit/$id" : '/admin/projects/create'));
+        }
+        exit;
     }
-    
-    // ساخت Slug ساده
+
+    // متد تولید خودکار سایت‌مپ
+    private function updateSitemap(): void
+    {
+        try {
+            $projectModel = new Project();
+            $projects = $projectModel->getAll();
+
+            // تشخیص آدرس پایه سایت
+            $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
+            $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+            $baseUrl = $protocol . '://' . $host;
+            
+            // ساخت محتوای XML
+            $xml = '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL;
+            $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . PHP_EOL;
+
+            // 1. صفحه اصلی
+            $xml .= "  <url>\n";
+            $xml .= "    <loc>{$baseUrl}/</loc>\n";
+            $xml .= "    <lastmod>" . date('Y-m-d') . "</lastmod>\n";
+            $xml .= "    <changefreq>daily</changefreq>\n";
+            $xml .= "    <priority>1.0</priority>\n";
+            $xml .= "  </url>\n";
+
+            // 2. صفحات پروژه‌ها
+            foreach ($projects as $p) {
+                $url = $baseUrl . '/project/' . $p['id'];
+                $date = date('Y-m-d', strtotime($p['updated_at'] ?? $p['created_at']));
+                $xml .= "  <url>\n";
+                $xml .= "    <loc>{$url}</loc>\n";
+                $xml .= "    <lastmod>{$date}</lastmod>\n";
+                $xml .= "    <changefreq>weekly</changefreq>\n";
+                $xml .= "    <priority>0.8</priority>\n";
+                $xml .= "  </url>\n";
+            }
+
+            $xml .= '</urlset>';
+
+            // پیدا کردن مسیر پوشه public برای ذخیره فایل
+            // چون کنترلر در app/Controllers است، باید دو مرحله به عقب برگردیم
+            $publicDir = __DIR__ . '/../../public';
+            
+            // اگر پوشه public نبود (در برخی ساختارهای خاص)، تلاش برای پیدا کردن پوشه جاری اسکریپت
+            if (!is_dir($publicDir)) {
+                 $publicDir = dirname($_SERVER['SCRIPT_FILENAME']);
+            }
+
+            // ذخیره فایل
+            @file_put_contents($publicDir . '/sitemap.xml', $xml);
+
+        } catch (\Exception $e) {
+            // خطا در تولید سایت‌مپ نباید کل عملیات را متوقف کند، فقط لاگ می‌گیریم
+            error_log("Sitemap Auto-Update Failed: " . $e->getMessage());
+        }
+    }
+
     private function slugify(string $text): string
     {
-        $text = preg_replace('~[^\pL\d]+~u', '-', $text);
-        $text = iconv('utf-8', 'us-ascii//TRANSLIT', $text);
-        $text = preg_replace('~[^-\w]+~', '', $text);
-        $text = trim($text, '-');
-        $text = preg_replace('~-+~', '-', $text);
-        return strtolower($text) ?: 'n-a';
+        $text = strtolower(trim($text));
+        $text = preg_replace('/[^a-z0-9-]/', '-', $text);
+        return preg_replace('/-+/', '-', $text) ?: 'project';
     }
 }
