@@ -1,60 +1,80 @@
 <?php
 use App\Core\Security;
+use App\Core\App;
+
 Security::startSecureSession();
 $csrf = Security::csrfToken();
-$title = $title ?? 'Admin Dashboard';
 ?>
-<!doctype html>
-<html lang="en" class="h-full">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= Security::e($title) ?></title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/thin/style.css"/>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= $title ?? 'Admin' ?> | Nexus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+                    colors: { dark: '#05050A', card: '#0F1115', neon: '#A855F7', cyan: '#06b6d4' }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #05050A; color: #e2e8f0; }
+        .glass-nav { background: rgba(5, 5, 10, 0.8); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .nav-link.active { color: #22d3ee; background: rgba(34, 211, 238, 0.1); }
+        .content-card { background: #0F1115; border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; }
+        /* استایل جداول */
+        td, th { padding: 1rem; text-align: left; }
+        tr:not(:last-child) { border-bottom: 1px solid rgba(255,255,255,0.05); }
+        tbody tr:hover { background: rgba(255,255,255,0.02); }
+    </style>
 </head>
-<body class="h-full bg-slate-900 text-slate-100">
-  <div class="min-h-full">
-    <nav class="bg-slate-800/80 backdrop-blur border-b border-slate-700">
-      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="flex h-14 items-center justify-between">
-          <div class="flex items-center gap-3">
-            <span class="inline-flex h-8 w-8 items-center justify-center rounded bg-indigo-600">
-              <i class="ph-thin ph-stack-simple text-xl"></i>
-            </span>
-            <span class="font-semibold text-slate-100">Admin</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <a href="/admin/projects" class="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-700">
-              <i class="ph-thin ph-gauge"></i> Dashboard
+<body class="min-h-screen flex flex-col">
+
+    <nav class="glass-nav fixed w-full z-50 h-16 flex items-center justify-between px-6">
+        <div class="flex items-center gap-8">
+            <a href="<?= App::url('admin/projects') ?>" class="text-xl font-bold tracking-tighter text-white flex items-center gap-2">
+                <div class="w-8 h-8 rounded bg-gradient-to-br from-neon to-purple-600 flex items-center justify-center">
+                    <span class="font-mono text-xs">N</span>
+                </div>
+                NEXUS<span class="text-gray-600">ADMIN</span>
             </a>
-            <a href="/" class="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-700" target="_blank">
-              <i class="ph-thin ph-globe"></i> View Site
-            </a>
-            <form method="post" action="/admin/logout" class="inline" onsubmit="return confirm('Log out?');">
-              <input type="hidden" name="csrf" value="<?= Security::e($csrf) ?>">
-              <button type="submit" class="inline-flex items-center gap-2 rounded-md bg-rose-600 px-3 py-1.5 text-sm text-white hover:bg-rose-500">
-                <i class="ph-thin ph-sign-out"></i> Logout
-              </button>
-            </form>
-          </div>
+            <div class="hidden md:flex gap-1">
+                <a href="<?= App::url('admin/projects') ?>" class="nav-link px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition">Dashboard</a>
+                <a href="<?= App::url('admin/projects/create') ?>" class="nav-link px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition">New Project</a>
+            </div>
         </div>
-      </div>
+
+        <div class="flex items-center gap-4">
+            <a href="<?= App::url('/') ?>" target="_blank" class="text-gray-400 hover:text-neon transition">
+                <i class="ph ph-globe text-xl"></i>
+            </a>
+            <div class="h-6 w-px bg-white/10"></div>
+            <form action="<?= App::url('admin/logout') ?>" method="POST" onsubmit="return confirm('Disconnect?');">
+                <input type="hidden" name="csrf" value="<?= $csrf ?>">
+                <button class="text-red-400 hover:text-red-300 text-sm font-mono flex items-center gap-2">
+                    LOGOUT <i class="ph ph-sign-out"></i>
+                </button>
+            </form>
+        </div>
     </nav>
 
-    <main class="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
-      <?php if (!empty($_SESSION['flash_error'])): ?>
-        <div class="mb-4 rounded-md border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-rose-200">
-          <?= Security::e($_SESSION['flash_error']); unset($_SESSION['flash_error']); ?>
-        </div>
-      <?php endif; ?>
-      <?php if (!empty($_SESSION['flash_success'])): ?>
-        <div class="mb-4 rounded-md border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-emerald-200">
-          <?= Security::e($_SESSION['flash_success']); unset($_SESSION['flash_success']); ?>
-        </div>
-      <?php endif; ?>
-      <?php include $content; ?>
+    <main class="flex-1 mt-20 p-6 max-w-7xl mx-auto w-full">
+        <?php if (!empty($_SESSION['flash_success'])): ?>
+            <div class="mb-6 p-4 rounded-xl bg-green-500/10 border border-green-500/20 text-green-400 flex items-center gap-3">
+                <i class="ph ph-check-circle text-xl"></i>
+                <?= Security::e($_SESSION['flash_success']); unset($_SESSION['flash_success']); ?>
+            </div>
+        <?php endif; ?>
+
+        <?php include $content; ?>
     </main>
-  </div>
+
 </body>
 </html>

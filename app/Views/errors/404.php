@@ -1,30 +1,79 @@
-<!doctype html>
+<?php http_response_code(404); ?>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>404 — Lost in Cyberspace</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    :root { --c:#7c3aed; --g:#22d3ee; --bg:#05060a; }
-    body { background: radial-gradient(800px 400px at 50% -20%, rgba(124,58,237,.08), transparent), var(--bg); }
-    .glitch { position: relative; display:inline-block; color:#e5e7eb; font-weight:800; letter-spacing:.06em; }
-    .glitch:before, .glitch:after { content: attr(data-text); position:absolute; left:0; top:0; filter: blur(.5px); }
-    .glitch:before { color: var(--c); transform: translate(2px, -1px); mix-blend-mode:screen; }
-    .glitch:after { color: var(--g); transform: translate(-2px, 1px); mix-blend-mode:screen; }
-    .scan:after { content:''; position:absolute; left:0; right:0; top:-100%; height:120%; background: linear-gradient(to bottom, transparent 0%, rgba(124,58,237,.06) 2%, transparent 3%); animation: scan 6s linear infinite; }
-    @keyframes scan { 0%{ top:-100%; } 100%{ top:100%; } }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 - System Failure</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { background: #050505; color: #33ff00; font-family: 'Fira Code', monospace; overflow: hidden; }
+        .cursor { display: inline-block; width: 10px; height: 18px; background: #33ff00; animation: blink 1s infinite; vertical-align: middle; }
+        @keyframes blink { 50% { opacity: 0; } }
+        .scanline { position: fixed; left: 0; top: 0; width: 100%; height: 2px; background: rgba(51, 255, 0, 0.3); animation: scan 3s linear infinite; pointer-events: none; }
+        @keyframes scan { 0% { top: -10%; } 100% { top: 110%; } }
+        .glitch { text-shadow: 2px 0 #ff00c1, -2px 0 #00fff9; }
+        a:hover { background: #33ff00; color: #000; }
+    </style>
 </head>
-<body class="min-h-screen text-slate-200">
-  <div class="scan relative flex min-h-screen flex-col items-center justify-center text-center px-6">
-    <div class="mb-4 text-sm uppercase tracking-widest text-fuchsia-400/80">Error 404</div>
-    <h1 class="glitch text-4xl sm:text-6xl" data-text="Sector Not Found">Sector Not Found</h1>
-    <p class="mt-4 max-w-xl text-slate-400">We've drifted off the grid. The sector you requested cannot be resolved. Check the coordinates or return to base.</p>
-    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-      <a href="/" class="rounded-md border border-fuchsia-500/40 bg-fuchsia-600/20 px-5 py-2.5 text-sm font-medium text-fuchsia-200 hover:bg-fuchsia-600/30">Return to Base</a>
-      <a href="/admin/login" class="rounded-md border border-cyan-500/40 bg-cyan-600/20 px-5 py-2.5 text-sm font-medium text-cyan-200 hover:bg-cyan-600/30">Admin Login</a>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="scanline"></div>
+    
+    <div class="max-w-2xl w-full space-y-6">
+        <div class="text-sm opacity-50">ERROR CODE: 0x404_PAGE_MISSING</div>
+        
+        <div class="border border-green-900/50 bg-black/50 p-6 rounded-lg shadow-[0_0_30px_rgba(51,255,0,0.1)]">
+            <div id="console" class="space-y-2 text-sm md:text-base min-h-[150px]"></div>
+            
+            <div id="actions" class="mt-8 hidden opacity-0 transition-opacity duration-1000">
+                <p class="mb-4 text-white">Recovery Options Available:</p>
+                <div class="flex flex-wrap gap-4">
+                    <a href="/" class="px-4 py-2 border border-[#33ff00] text-[#33ff00] rounded hover:shadow-[0_0_15px_#33ff00]">
+                        [ EXECUTE_HOME_PROTOCOL ]
+                    </a>
+                    <a href="/admin/login" class="px-4 py-2 border border-dashed border-gray-600 text-gray-400 hover:text-white hover:border-white">
+                        > Admin_Access
+                    </a>
+                </div>
+            </div>
+        </div>
     </div>
-  </div>
+
+    <script>
+        const lines = [
+            "Initiating search protocol...",
+            "Scanning sector /project/...",
+            "Accessing memory banks [0x0000 - 0xFFFF]...",
+            "ERROR: Target coordinates invalid.",
+            "Logic breakdown detected.",
+            "System halted."
+        ];
+        
+        const consoleDiv = document.getElementById('console');
+        const actionsDiv = document.getElementById('actions');
+        let delay = 0;
+
+        lines.forEach((line, index) => {
+            setTimeout(() => {
+                const p = document.createElement('div');
+                // آخرین خط را قرمز و گلیچ‌دار کن
+                if (index === lines.length - 1) {
+                    p.className = "text-red-500 font-bold glitch text-lg mt-4";
+                    p.innerText = ">> " + line;
+                } else {
+                    p.innerText = "> " + line;
+                }
+                consoleDiv.appendChild(p);
+                
+                // نمایش گزینه‌ها بعد از آخرین خط
+                if (index === lines.length - 1) {
+                    actionsDiv.classList.remove('hidden');
+                    setTimeout(() => actionsDiv.classList.remove('opacity-0'), 100);
+                }
+            }, delay);
+            delay += Math.random() * 600 + 200; // تاخیر تصادفی برای حس واقعی‌تر
+        });
+    </script>
 </body>
 </html>

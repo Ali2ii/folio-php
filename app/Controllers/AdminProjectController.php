@@ -6,142 +6,194 @@ namespace App\Controllers;
 use App\Core\Security;
 use App\Models\Project;
 use App\Traits\SecureFileUpload;
+use App\Core\App;
 
-final class AdminProjectController
+class AdminProjectController
 {
     use SecureFileUpload;
 
-    private Project $projects;
-
-    public function __construct()
-    {
-        Security::startSecureSession();
-        $this->projects = new Project();
-    }
-
-    private function requireAuth(): void
-    {
-        if (empty($_SESSION['admin_id'])) {
-            header('Location: /admin/login');
-            exit;
-        }
-    }
-
-    private function normalizeProjectPost(array $post): array
-    {
-        $data = $post;
-        // Normalize slug
-        $data['slug'] = trim((string)($post['slug'] ?? ''));
-        // Normalize tech_stack (accept array or string). Store as comma-separated string for DB compatibility.
-        $rawStack = $post['tech_stack'] ?? '';
-        if (is_array($rawStack)) {
-            $stack = array_values(array_filter(array_map('strval', $rawStack), fn($v) => trim($v) !== ''));
-            $data['tech_stack'] = implode(',', $stack);
-        } else {
-            $data['tech_stack'] = trim((string)$rawStack);
-        }
-        return $data;
-    }
-
+    // نمایش لیست پروژه‌ها (داشبورد)
     public function index(): void
     {
-        $this->requireAuth();
-        $projects = $this->projects->getAll();
-        require __DIR__ . '/../Views/admin/dashboard.php';
+        $projectModel = new Project();
+        $projects = $projectModel->getAll();
+
+        // ارسال متغیرها به ویو
+        $title = 'Dashboard';
+        $content = __DIR__ . '/../Views/admin/dashboard.php';
+        require __DIR__ . '/../Views/layouts/admin.php';
     }
 
+    // ایجاد پروژه جدید (نمایش فرم + پردازش فرم)
     public function create(): void
     {
-        $this->requireAuth();
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            $data = $_POST;
-            if (!Security::validateCsrf(isset($data['csrf']) && is_string($data['csrf']) ? $data['csrf'] : null)) {
-                $_SESSION['flash_error'] = 'Invalid CSRF token';
-                header('Location: /admin/projects/create');
-                exit;
-            }
-
-            // Handle optional image upload
-            if (isset($_FILES['image']) && is_array($_FILES['image']) && (int)($_FILES['image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-                $upload = $this->uploadImage($_FILES['image']);
-                if (!$upload['success']) {
-                    $_SESSION['flash_error'] = $upload['message'] ?? 'Image upload failed';
-                    header('Location: /admin/projects/create');
-                    exit;
-                }
-                $data['image_path'] = (string)$upload['path'];
-            }
-
-            // Ensure slug and tech_stack are passed to model
-            $data = $this->normalizeProjectPost($data);
-
-            $this->projects->create($data);
-            $_SESSION['flash_success'] = 'Project created successfully';
-            header('Location: /admin/projects');
-            exit;
-        }
-
-        // GET request -> render form
-        require __DIR__ . '/../Views/admin/form.php';
-    }
-
-    public function edit(array $params): void
-    {
-        $this->requireAuth();
-        $id = isset($params['id']) ? (int)$params['id'] : 0;
-        $project = $this->projects->getById($id);
-        if (!$project) {
-            http_response_code(404);
-            require __DIR__ . '/../Views/public/404.php';
+        // اگر درخواست POST بود (ثبت فرم)
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->handleStore();
             return;
         }
-        require __DIR__ . '/../Views/admin/form.php';
+
+        // نمایش فرم خالی
+        $project = [];
+        $title = 'Create Project';
+        $formAction = App::url('admin/projects'); // آدرس ارسال فرم
+        
+        $content = __DIR__ . '/../Views/admin/form.php';
+        require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    public function update(array $params): void
+    // پردازش ذخیره پروژه جدید
+    private function handleStore(): void
     {
-        $this->requireAuth();
-        $data = $_POST;
-        if (!Security::validateCsrf(isset($data['csrf']) && is_string($data['csrf']) ? $data['csrf'] : null)) {
-            $_SESSION['flash_error'] = 'Invalid CSRF token';
-            header('Location: /admin/projects');
+        $csrf = $_POST['csrf'] ?? '';
+        
+        // اصلاح نام متد: validateCsrfToken
+        if (!Security::validateCsrfToken($csrf)) {
+            $_SESSION['flash_error'] = 'Security Token Error (CSRF). Try again.';
+            header('Location: ' . App::url('admin/projects/create'));
             exit;
         }
-        $id = isset($params['id']) ? (int)$params['id'] : 0;
 
-        // Handle optional image upload (replace existing path if a new image is provided)
-        if (isset($_FILES['image']) && is_array($_FILES['image']) && (int)($_FILES['image']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-            $upload = $this->uploadImage($_FILES['image']);
-            if (!$upload['success']) {
-                $_SESSION['flash_error'] = $upload['message'] ?? 'Image upload failed';
-                header('Location: /admin/projects/edit/' . $id);
+        // آپلود عکس
+        $imagePath = null;
+        if (!empty($_FILES['image']['name'])) {
+            $uploadResult = $this->uploadFile($_FILES['image']);
+            if ($uploadResult['success']) {
+                $imagePath = $uploadResult['path'];
+            } else {
+                $_SESSION['flash_error'] = $uploadResult['message'];
+                header('Location: ' . App::url('admin/projects/create'));
                 exit;
             }
-            $data['image_path'] = (string)$upload['path'];
         }
 
-        // Ensure slug and tech_stack are passed to model
-        $data = $this->normalizeProjectPost($data);
+        // نرمال‌سازی داده‌ها
+        $data = [
+            'title' => $_POST['title'] ?? '',
+            'description' => $_POST['description'] ?? '',
+            'tech_stack' => $this->normalizeTechStack($_POST['tech_stack'] ?? ''),
+            'image_path' => $imagePath
+        ];
 
-        $this->projects->update($id, $data);
-        $_SESSION['flash_success'] = 'Project updated successfully';
-        header('Location: /admin/projects');
+        // ذخیره در دیتابیس
+        $model = new Project();
+        if ($model->create($data)) {
+            $_SESSION['flash_success'] = 'Project created successfully!';
+            header('Location: ' . App::url('admin/projects'));
+        } else {
+            $_SESSION['flash_error'] = 'Database Error: Could not save project.';
+            header('Location: ' . App::url('admin/projects/create'));
+        }
         exit;
     }
 
-    public function delete(array $params): void
+    // ویرایش پروژه
+    public function edit(array $params): void
     {
-        $this->requireAuth();
-        $data = $_POST;
-        if (!Security::validateCsrf(isset($data['csrf']) && is_string($data['csrf']) ? $data['csrf'] : null)) {
-            $_SESSION['flash_error'] = 'Invalid CSRF token';
-            header('Location: /admin/projects');
+        $id = (int)($params['id'] ?? 0);
+        $model = new Project();
+        $project = $model->find($id);
+
+        if (!$project) {
+            $_SESSION['flash_error'] = 'Project not found.';
+            header('Location: ' . App::url('admin/projects'));
             exit;
         }
-        $id = isset($params['id']) ? (int)$params['id'] : 0;
-        $this->projects->delete($id);
-        $_SESSION['flash_success'] = 'Project deleted';
-        header('Location: /admin/projects');
+
+        $title = 'Edit Project';
+        $formAction = App::url('admin/projects/edit/' . $id);
+        
+        $content = __DIR__ . '/../Views/admin/form.php';
+        require __DIR__ . '/../Views/layouts/admin.php';
+    }
+
+    // پردازش آپدیت پروژه
+    public function update(array $params): void
+    {
+        $id = (int)($params['id'] ?? 0);
+        $csrf = $_POST['csrf'] ?? '';
+
+        // اصلاح نام متد
+        if (!Security::validateCsrfToken($csrf)) {
+            $_SESSION['flash_error'] = 'CSRF validation failed.';
+            header('Location: ' . App::url('admin/projects/edit/' . $id));
+            exit;
+        }
+
+        $model = new Project();
+        $currentProject = $model->find($id);
+
+        // مدیریت آپلود عکس جدید
+        $imagePath = $currentProject['image']; // پیش‌فرض عکس قبلی
+        if (!empty($_FILES['image']['name'])) {
+            $upload = $this->uploadFile($_FILES['image']);
+            if ($upload['success']) {
+                // حذف عکس قدیمی اگر وجود دارد
+                if (!empty($currentProject['image']) && file_exists(__DIR__ . '/../../public' . $currentProject['image'])) {
+                    @unlink(__DIR__ . '/../../public' . $currentProject['image']);
+                }
+                $imagePath = $upload['path'];
+            } else {
+                $_SESSION['flash_error'] = $upload['message'];
+                header('Location: ' . App::url('admin/projects/edit/' . $id));
+                exit;
+            }
+        }
+
+        $data = [
+            'title' => $_POST['title'] ?? '',
+            'description' => $_POST['description'] ?? '',
+            'tech_stack' => $this->normalizeTechStack($_POST['tech_stack'] ?? ''),
+            'image_path' => $imagePath
+        ];
+
+        if ($model->update($id, $data)) {
+            $_SESSION['flash_success'] = 'Project updated successfully.';
+            header('Location: ' . App::url('admin/projects'));
+        } else {
+            $_SESSION['flash_error'] = 'Failed to update project.';
+            header('Location: ' . App::url('admin/projects/edit/' . $id));
+        }
         exit;
+    }
+
+    // حذف پروژه
+    public function delete(array $params): void
+    {
+        $id = (int)($params['id'] ?? 0);
+        $csrf = $_POST['csrf'] ?? '';
+
+        // اصلاح نام متد
+        if (!Security::validateCsrfToken($csrf)) {
+            $_SESSION['flash_error'] = 'Invalid CSRF Token.';
+            header('Location: ' . App::url('admin/projects'));
+            exit;
+        }
+
+        $model = new Project();
+        $project = $model->find($id);
+
+        if ($project) {
+            // حذف عکس از سرور
+            if (!empty($project['image']) && file_exists(__DIR__ . '/../../public' . $project['image'])) {
+                @unlink(__DIR__ . '/../../public' . $project['image']);
+            }
+            
+            $model->delete($id);
+            $_SESSION['flash_success'] = 'Project deleted.';
+        } else {
+            $_SESSION['flash_error'] = 'Project not found.';
+        }
+
+        header('Location: ' . App::url('admin/projects'));
+        exit;
+    }
+
+    // تبدیل رشته تگ‌ها به JSON
+    private function normalizeTechStack(string $input): string
+    {
+        $tags = array_map('trim', explode(',', $input));
+        $tags = array_filter($tags); // حذف خالی‌ها
+        return json_encode(array_values($tags), JSON_UNESCAPED_UNICODE);
     }
 }

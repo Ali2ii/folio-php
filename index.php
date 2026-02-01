@@ -27,12 +27,12 @@ $router->get('/', function () {
     $projects = $model->getAll();
     
     // ۲. فراخوانی فایل ظاهر سایت که در مرحله ۱ تغییر نام دادید
-    $viewPath = __DIR__ . '/home.php';
+    $viewPath = __DIR__ . '/portfolio.php';
     
     if (is_file($viewPath)) {
         require $viewPath;
     } else {
-        echo "خطا: فایل home.php پیدا نشد!";
+        echo "خطا: فایل portfolio.php پیدا نشد!";
     }
 });
 

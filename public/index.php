@@ -5,112 +5,96 @@ use App\Core\Router;
 use App\Core\Security;
 use App\Controllers\AuthController;
 use App\Controllers\AdminProjectController;
+use App\Controllers\FrontController;
 
-// Simple PSR-4 style autoloader for App namespace
+// تنظیم اتولودر (Autoloader)
 spl_autoload_register(function (string $class): void {
     $prefix = 'App\\';
     $baseDir = __DIR__ . '/../app/';
-    if (strncmp($prefix, $class, strlen($prefix)) !== 0) {
-        return;
-    }
+    if (strncmp($prefix, $class, strlen($prefix)) !== 0) return;
     $relative = substr($class, strlen($prefix));
     $file = $baseDir . str_replace('\\', '/', $relative) . '.php';
-    if (is_file($file)) {
-        require $file;
-    }
+    if (is_file($file)) require $file;
 });
 
+// شروع نشست امن
 Security::startSecureSession();
 
+// ساخت نمونه از روتر
 $router = new Router();
 
-// Root portfolio
+// --- روت‌های عمومی ---
+
+// صفحه اصلی
 $router->get('/', function () {
-    $model = new App\Models\Project();
+    $model = new \App\Models\Project();
     $projects = $model->getAll();
-    $portfolio = __DIR__ . '/../portfolio.php';
-    if (is_file($portfolio)) {
-        require $portfolio;
+    
+    // اگر فایل home.php ساخته‌اید از آن استفاده کنید، وگرنه portfolio.php
+    $view = __DIR__ . '/../portfolio.php'; 
+    if (is_file($view)) {
+        require $view;
     } else {
-        echo '<pre>No portfolio.php found. Projects:\n' . htmlspecialchars(print_r($projects, true)) . '</pre>';
+        echo "Error: portfolio.php not found.";
     }
 });
 
-// Auth routes
+// صفحه جزئیات پروژه
+$router->get('/project/{id}', function (array $params) {
+    $controller = new FrontController();
+    $controller->show($params);
+});
+
+// --- روت‌های ادمین ---
+
+// صفحه لاگین
 $router->get('/admin/login', function () {
-    $authView = __DIR__ . '/../app/Views/auth/login.php';
-    if (is_file($authView)) {
-        require $authView;
-    } else {
-        require __DIR__ . '/../app/Views/admin/login.php';
-    }
+    require __DIR__ . '/../app/Views/auth/login.php';
 });
 
+// پردازش لاگین
 $router->post('/admin/login', function () {
     $controller = new AuthController();
     $result = $controller->login($_POST);
-    if (!($result['success'] ?? false)) {
-        $_SESSION['flash_error'] = (string)($result['message'] ?? 'Login failed');
+    if (!$result['success']) {
+        $_SESSION['flash_error'] = $result['message'];
         header('Location: /admin/login');
         return;
     }
     header('Location: /admin/projects');
 });
 
+// خروج
 $router->post('/admin/logout', function () {
-    $controller = new AuthController();
-    $controller->logout();
+    (new AuthController())->logout();
     header('Location: /admin/login');
 });
 
-// Project routes (HTML views)
-$router->get('/admin/projects', function () {
-    $controller = new AdminProjectController();
-    $controller->index();
+// مدیریت پروژه‌ها (داشبورد)
+$router->get('/admin/projects', function () { 
+    (new AdminProjectController())->index(); 
 });
 
-$router->get('/admin/projects/create', function () {
-    $controller = new AdminProjectController();
-    $controller->create();
+// ایجاد پروژه
+$router->get('/admin/projects/create', function () { 
+    (new AdminProjectController())->create(); 
+});
+$router->post('/admin/projects', function () { 
+    (new AdminProjectController())->create(); 
 });
 
-$router->post('/admin/projects', function () {
-    $controller = new AdminProjectController();
-    $controller->create();
+// ویرایش پروژه
+$router->get('/admin/projects/edit/{id}', function ($p) { 
+    (new AdminProjectController())->edit($p); 
+});
+$router->post('/admin/projects/edit/{id}', function ($p) { 
+    (new AdminProjectController())->update($p); 
 });
 
-$router->get('/admin/projects/edit/{id}', function (array $params) {
-    $controller = new AdminProjectController();
-    $controller->edit($params);
+// حذف پروژه
+$router->post('/admin/projects/delete/{id}', function ($p) { 
+    (new AdminProjectController())->delete($p); 
 });
 
-$router->post('/admin/projects/edit/{id}', function (array $params) {
-    $controller = new AdminProjectController();
-    $controller->update($params);
-});
-
-$router->post('/admin/projects/delete/{id}', function (array $params) {
-    $controller = new AdminProjectController();
-    $controller->delete($params);
-});
-
-// Alias routes
-$router->get('/admin/create', function () {
-    $controller = new AdminProjectController();
-    $controller->create();
-});
-$router->post('/admin/create', function () {
-    $controller = new AdminProjectController();
-    $controller->create();
-});
-
-// X-Ray route retained for debugging (optional)
-$router->get('/admin/projects/xray/{id}', function (array $params) {
-    $id = (int)$params['id'];
-    $model = new App\Models\Project();
-    header('Content-Type: application/json; charset=utf-8');
-    echo $model->getAsJson($id);
-});
-
-// Dispatch request
+// اجرای نهایی روتر
 $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
