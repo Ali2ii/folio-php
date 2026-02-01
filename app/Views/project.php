@@ -1,5 +1,5 @@
 <?php
-// توابع کمکی برای ایمن‌سازی و پردازش داده‌ها
+// توابع کمکی
 $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 // پردازش استک تکنولوژی‌ها
@@ -10,16 +10,20 @@ if (!empty($project['tech_stack'])) {
         ? $decoded 
         : array_filter(array_map('trim', explode(',', $project['tech_stack'])));
 }
-
-// انتخاب تصویر (یا تصویر پیش‌فرض اگر وجود نداشت)
 $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?? '');
+
+// >>> اصلاح مسیر فراخوانی SEO <<<
+// فایل در app/Views است، پس ../Core ما را به app/Core می‌برد.
+require_once __DIR__ . '/../Core/SeoManager.php';
+$seo = new \App\Core\SeoManager();
 ?>
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $e($project['title']) ?> | Project Details</title>
+    
+    <?= $seo->render($project) ?>
     
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -42,25 +46,16 @@ $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?
                         neonCyan: '#06b6d4',
                         neonGreen: '#10b981',
                     },
-                    boxShadow: {
-                        holo: '0 0 35px rgba(6, 182, 212, 0.15)'
-                    }
+                    boxShadow: { holo: '0 0 35px rgba(6, 182, 212, 0.15)' }
                 }
             }
         }
     </script>
-
     <style>
         body { background-color: #05050A; color: #e2e8f0; overflow-x: hidden; }
-        
-        /* افکت‌های پس‌زمینه */
         .ambient-glow { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.1), transparent 60%); z-index: -1; pointer-events: none; }
         .bg-grid { background-size: 40px 40px; mask-image: linear-gradient(to bottom, transparent, 5%, black, 95%, transparent); opacity: 0.1; position: fixed; inset: 0; z-index: -1; background-image: linear-gradient(to right, #1f2937 1px, transparent 1px), linear-gradient(to bottom, #1f2937 1px, transparent 1px); }
-        
-        /* پنل‌های شیشه‌ای */
         .glass-panel { background: rgba(15, 17, 21, 0.6); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); }
-        
-        /* اسکرول بار */
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #05050A; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
@@ -78,7 +73,6 @@ $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?
                     <i class="ph ph-arrow-left text-lg group-hover:-translate-x-1 transition-transform"></i>
                     BACK_TO_HOME
                 </a>
-
                 <span class="font-mono text-sm uppercase tracking-widest text-slate-200 hidden sm:block">
                     Project <span class="text-neonCyan">#<?= $e($project['id']) ?></span>
                 </span>
@@ -113,7 +107,6 @@ $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?
 
     <main class="mx-auto max-w-7xl px-4 py-12 relative z-20 -mt-10">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
             <div class="lg:col-span-2 space-y-8">
                 <div class="glass-panel rounded-3xl p-8 md:p-10">
                     <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
@@ -124,7 +117,6 @@ $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?
                         <?= nl2br($e($project['description'])) ?>
                     </div>
                 </div>
-
                 <div class="rounded-xl border border-white/10 bg-[#0a0a0c] p-5 font-mono text-xs shadow-2xl overflow-hidden">
                     <div class="flex gap-2 mb-4 opacity-50">
                         <div class="w-3 h-3 rounded-full bg-red-500"></div>
@@ -138,9 +130,7 @@ $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?
                     <div class="mt-2 text-gray-500 animate-pulse">_</div>
                 </div>
             </div>
-
             <div class="space-y-6">
-                
                 <div class="glass-panel rounded-3xl p-6">
                     <h3 class="text-xs font-mono uppercase tracking-widest text-gray-400 mb-6 flex items-center gap-2">
                         <i class="ph ph-cpu"></i> Tech Stack
@@ -157,7 +147,6 @@ $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?
                         <?php endif; ?>
                     </div>
                 </div>
-
                 <div class="glass-panel rounded-3xl p-6">
                     <h3 class="text-xs font-mono uppercase tracking-widest text-gray-400 mb-6 flex items-center gap-2">
                         <i class="ph ph-info"></i> Metadata
@@ -179,21 +168,11 @@ $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?
                         </li>
                     </ul>
                 </div>
-
-                <button class="w-full group relative overflow-hidden rounded-xl bg-white text-black font-bold py-4 transition-all hover:scale-[1.02]">
-                    <div class="relative z-10 flex items-center justify-center gap-2">
-                        Open Project <i class="ph ph-arrow-up-right group-hover:rotate-45 transition-transform"></i>
-                    </div>
-                    <div class="absolute inset-0 z-0 bg-gradient-to-r from-neonCyan to-neonPurple opacity-0 group-hover:opacity-20 transition-opacity"></div>
-                </button>
-
             </div>
         </div>
     </main>
-
     <footer class="mt-20 border-t border-white/5 bg-black py-8 text-center text-xs text-gray-600 font-mono">
         &copy; <?= date('Y') ?> Portfolio Owner. System Operational.
     </footer>
-
 </body>
 </html>

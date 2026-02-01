@@ -1,10 +1,24 @@
-<?php http_response_code(404); ?>
+<?php 
+http_response_code(404);
+use App\Models\Setting;
+// تلاش برای دریافت فاوآیکون (ممکن است دیتابیس در شرایط بحرانی در دسترس نباشد، پس try-catch می‌گذاریم)
+$favicon = '';
+try {
+    $settings = (new Setting())->getAll();
+    $favicon = $settings['favicon'] ?? '';
+} catch (Exception $e) { /* Ignore */ }
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>404 - System Failure</title>
+
+    <?php if (!empty($favicon)): ?>
+        <link rel="icon" href="<?= htmlspecialchars($favicon) ?>">
+    <?php endif; ?>
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap" rel="stylesheet">
     <style>

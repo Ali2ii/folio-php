@@ -15,23 +15,26 @@ class Setting
         $this->db = Database::getInstance();
     }
 
-    // گرفتن تمام تنظیمات به صورت آرایه کلید => مقدار
     public function getAll(): array
     {
         $stmt = $this->db->query("SELECT setting_key, setting_value FROM settings");
-        $results = $stmt->fetchAll(PDO::FETCH_KEY_PAIR); // خروجی: ['hero_name' => 'Ali', ...]
-        return $results;
+        return $stmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
     }
 
-    // بروزرسانی تنظیمات
     public function updateBatch(array $settings): void
     {
-        $sql = "INSERT INTO settings (setting_key, setting_value) VALUES (:key, :value) 
-                ON DUPLICATE KEY UPDATE setting_value = :value";
+        // اصلاح مهم: استفاده از روش استاندارد برای جلوگیری از ارور PDO
+        $sql = "INSERT INTO settings (setting_key, setting_value) 
+                VALUES (:k, :v) 
+                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)";
+        
         $stmt = $this->db->prepare($sql);
 
         foreach ($settings as $key => $value) {
-            $stmt->execute([':key' => $key, ':value' => $value]);
+            $stmt->execute([
+                ':k' => $key, 
+                ':v' => $value
+            ]);
         }
     }
 }
