@@ -1,0 +1,4 @@
+Deny from all
+<FilesMatch \.(webp|jpg|jpeg|png|gif)$>
+Allow from all
+</FilesMatch>

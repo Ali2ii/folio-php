@@ -7,7 +7,7 @@ use App\Controllers\AuthController;
 use App\Controllers\AdminProjectController;
 use App\Controllers\FrontController;
 
-// تنظیم اتولودر (Autoloader)
+// Autoloader
 spl_autoload_register(function (string $class): void {
     $prefix = 'App\\';
     $baseDir = __DIR__ . '/../app/';
@@ -17,84 +17,73 @@ spl_autoload_register(function (string $class): void {
     if (is_file($file)) require $file;
 });
 
-// شروع نشست امن
-Security::startSecureSession();
+// 1. تنظیمات خطا بر اساس محیط (APP_ENV)
+$config = require __DIR__ . '/../config.php';
+if (($config['APP_ENV'] ?? 'development') === 'production') {
+    ini_set('display_errors', '0');
+    error_reporting(0); // یا E_ALL & ~E_DEPRECATED برای لاگ
+} else {
+    ini_set('display_errors', '1');
+    error_reporting(E_ALL);
+}
 
-// ساخت نمونه از روتر
+Security::startSecureSession();
 $router = new Router();
 
-// --- روت‌های عمومی ---
-
-// صفحه اصلی
+// --- روت‌های عمومی (بدون میدلور) ---
 $router->get('/', function () {
-    $model = new \App\Models\Project();
+    $model = new App\Models\Project();
     $projects = $model->getAll();
-    
-    // اگر فایل home.php ساخته‌اید از آن استفاده کنید، وگرنه portfolio.php
-    $view = __DIR__ . '/../portfolio.php'; 
-    if (is_file($view)) {
-        require $view;
-    } else {
-        echo "Error: portfolio.php not found.";
-    }
+    $view = __DIR__ . '/../portfolio.php';
+    if (is_file($view)) require $view;
 });
 
-// صفحه جزئیات پروژه
-$router->get('/project/{id}', function (array $params) {
-    $controller = new FrontController();
-    $controller->show($params);
+$router->get('/project/{id}', function ($params) {
+    (new FrontController())->show($params);
 });
 
-// --- روت‌های ادمین ---
-
-// صفحه لاگین
-$router->get('/admin/login', function () {
-    require __DIR__ . '/../app/Views/auth/login.php';
-});
-
-// پردازش لاگین
+// --- روت‌های احراز هویت ---
+$router->get('/admin/login', function () { require __DIR__ . '/../app/Views/auth/login.php'; });
 $router->post('/admin/login', function () {
-    $controller = new AuthController();
-    $result = $controller->login($_POST);
-    if (!$result['success']) {
-        $_SESSION['flash_error'] = $result['message'];
+    $res = (new AuthController())->login($_POST);
+    if (!$res['success']) {
+        $_SESSION['flash_error'] = $res['message'];
         header('Location: /admin/login');
         return;
     }
     header('Location: /admin/projects');
 });
-
-// خروج
 $router->post('/admin/logout', function () {
     (new AuthController())->logout();
     header('Location: /admin/login');
 });
 
-// مدیریت پروژه‌ها (داشبورد)
+// --- روت‌های ادمین (با میدلور 'auth') ---
+// پارامتر سوم 'auth' باعث می‌شود روتر چک کند کاربر لاگین است یا نه
+
 $router->get('/admin/projects', function () { 
     (new AdminProjectController())->index(); 
-});
+}, 'auth');
 
-// ایجاد پروژه
 $router->get('/admin/projects/create', function () { 
     (new AdminProjectController())->create(); 
-});
+}, 'auth');
+
 $router->post('/admin/projects', function () { 
     (new AdminProjectController())->create(); 
-});
+}, 'auth');
 
-// ویرایش پروژه
 $router->get('/admin/projects/edit/{id}', function ($p) { 
     (new AdminProjectController())->edit($p); 
-});
+}, 'auth');
+
 $router->post('/admin/projects/edit/{id}', function ($p) { 
     (new AdminProjectController())->update($p); 
-});
+}, 'auth');
 
-// حذف پروژه
 $router->post('/admin/projects/delete/{id}', function ($p) { 
     (new AdminProjectController())->delete($p); 
-});
+}, 'auth');
 
-// اجرای نهایی روتر
+// اجرا
 $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');

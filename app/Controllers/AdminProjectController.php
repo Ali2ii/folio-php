@@ -18,124 +18,127 @@ class AdminProjectController
         $projectModel = new Project();
         $projects = $projectModel->getAll();
 
-        // ارسال متغیرها به ویو
         $title = 'Dashboard';
         $content = __DIR__ . '/../Views/admin/dashboard.php';
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    // ایجاد پروژه جدید (نمایش فرم + پردازش فرم)
+    // ایجاد پروژه جدید
     public function create(): void
     {
-        // اگر درخواست POST بود (ثبت فرم)
+        // اگر فرم ارسال شده بود
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->handleStore();
             return;
         }
 
-        // نمایش فرم خالی
+        // نمایش فرم
         $project = [];
         $title = 'Create Project';
-        $formAction = App::url('admin/projects'); // آدرس ارسال فرم
+        $formAction = '/admin/projects'; // در روتر جدید نیازی به App::url در اکشن فرم نیست چون نسبی عمل میکند
         
         $content = __DIR__ . '/../Views/admin/form.php';
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    // پردازش ذخیره پروژه جدید
+    // منطق ذخیره پروژه
     private function handleStore(): void
     {
         $csrf = $_POST['csrf'] ?? '';
         
-        // اصلاح نام متد: validateCsrfToken
         if (!Security::validateCsrfToken($csrf)) {
             $_SESSION['flash_error'] = 'Security Token Error (CSRF). Try again.';
-            header('Location: ' . App::url('admin/projects/create'));
+            header('Location: /admin/projects/create');
             exit;
         }
 
-        // آپلود عکس
+        // آپلود عکس (با متد بهینه‌ساز جدید)
         $imagePath = null;
         if (!empty($_FILES['image']['name'])) {
-            $uploadResult = $this->uploadFile($_FILES['image']);
+            // توجه: متد uploadImage را در Trait اضافه کردیم
+            $uploadResult = $this->uploadImage($_FILES['image']); 
             if ($uploadResult['success']) {
                 $imagePath = $uploadResult['path'];
             } else {
                 $_SESSION['flash_error'] = $uploadResult['message'];
-                header('Location: ' . App::url('admin/projects/create'));
+                header('Location: /admin/projects/create');
                 exit;
             }
         }
 
-        // نرمال‌سازی داده‌ها
         $data = [
             'title' => $_POST['title'] ?? '',
             'description' => $_POST['description'] ?? '',
             'tech_stack' => $this->normalizeTechStack($_POST['tech_stack'] ?? ''),
-            'image_path' => $imagePath
+            'image_path' => $imagePath,
+            'slug' => $this->slugify($_POST['title'] ?? '')
         ];
 
-        // ذخیره در دیتابیس
         $model = new Project();
         if ($model->create($data)) {
             $_SESSION['flash_success'] = 'Project created successfully!';
-            header('Location: ' . App::url('admin/projects'));
+            header('Location: /admin/projects');
         } else {
             $_SESSION['flash_error'] = 'Database Error: Could not save project.';
-            header('Location: ' . App::url('admin/projects/create'));
+            header('Location: /admin/projects/create');
         }
         exit;
     }
 
-    // ویرایش پروژه
+    // فرم ویرایش
     public function edit(array $params): void
     {
         $id = (int)($params['id'] ?? 0);
         $model = new Project();
-        $project = $model->find($id);
+        $project = $model->getById($id);
 
         if (!$project) {
             $_SESSION['flash_error'] = 'Project not found.';
-            header('Location: ' . App::url('admin/projects'));
+            header('Location: /admin/projects');
             exit;
         }
 
         $title = 'Edit Project';
-        $formAction = App::url('admin/projects/edit/' . $id);
+        $formAction = '/admin/projects/edit/' . $id;
         
         $content = __DIR__ . '/../Views/admin/form.php';
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    // پردازش آپدیت پروژه
+    // منطق آپدیت
     public function update(array $params): void
     {
         $id = (int)($params['id'] ?? 0);
         $csrf = $_POST['csrf'] ?? '';
 
-        // اصلاح نام متد
         if (!Security::validateCsrfToken($csrf)) {
             $_SESSION['flash_error'] = 'CSRF validation failed.';
-            header('Location: ' . App::url('admin/projects/edit/' . $id));
+            header('Location: /admin/projects/edit/' . $id);
             exit;
         }
 
         $model = new Project();
-        $currentProject = $model->find($id);
+        $currentProject = $model->getById($id);
+        if (!$currentProject) {
+            header('Location: /admin/projects'); 
+            exit;
+        }
 
-        // مدیریت آپلود عکس جدید
-        $imagePath = $currentProject['image']; // پیش‌فرض عکس قبلی
+        $imagePath = $currentProject['image_path']; 
+
+        // آپلود عکس جدید
         if (!empty($_FILES['image']['name'])) {
-            $upload = $this->uploadFile($_FILES['image']);
+            $upload = $this->uploadImage($_FILES['image']);
             if ($upload['success']) {
-                // حذف عکس قدیمی اگر وجود دارد
-                if (!empty($currentProject['image']) && file_exists(__DIR__ . '/../../public' . $currentProject['image'])) {
-                    @unlink(__DIR__ . '/../../public' . $currentProject['image']);
+                // حذف عکس قدیمی
+                $oldFile = __DIR__ . '/../../public' . $currentProject['image_path'];
+                if (!empty($currentProject['image_path']) && file_exists($oldFile)) {
+                    @unlink($oldFile);
                 }
                 $imagePath = $upload['path'];
             } else {
                 $_SESSION['flash_error'] = $upload['message'];
-                header('Location: ' . App::url('admin/projects/edit/' . $id));
+                header('Location: /admin/projects/edit/' . $id);
                 exit;
             }
         }
@@ -144,15 +147,16 @@ class AdminProjectController
             'title' => $_POST['title'] ?? '',
             'description' => $_POST['description'] ?? '',
             'tech_stack' => $this->normalizeTechStack($_POST['tech_stack'] ?? ''),
-            'image_path' => $imagePath
+            'image_path' => $imagePath,
+            'slug' => $this->slugify($_POST['title'] ?? '')
         ];
 
         if ($model->update($id, $data)) {
             $_SESSION['flash_success'] = 'Project updated successfully.';
-            header('Location: ' . App::url('admin/projects'));
+            header('Location: /admin/projects');
         } else {
             $_SESSION['flash_error'] = 'Failed to update project.';
-            header('Location: ' . App::url('admin/projects/edit/' . $id));
+            header('Location: /admin/projects/edit/' . $id);
         }
         exit;
     }
@@ -163,20 +167,20 @@ class AdminProjectController
         $id = (int)($params['id'] ?? 0);
         $csrf = $_POST['csrf'] ?? '';
 
-        // اصلاح نام متد
         if (!Security::validateCsrfToken($csrf)) {
             $_SESSION['flash_error'] = 'Invalid CSRF Token.';
-            header('Location: ' . App::url('admin/projects'));
+            header('Location: /admin/projects');
             exit;
         }
 
         $model = new Project();
-        $project = $model->find($id);
+        $project = $model->getById($id);
 
         if ($project) {
-            // حذف عکس از سرور
-            if (!empty($project['image']) && file_exists(__DIR__ . '/../../public' . $project['image'])) {
-                @unlink(__DIR__ . '/../../public' . $project['image']);
+            // حذف تصویر
+            $file = __DIR__ . '/../../public' . $project['image_path'];
+            if (!empty($project['image_path']) && file_exists($file)) {
+                @unlink($file);
             }
             
             $model->delete($id);
@@ -185,15 +189,26 @@ class AdminProjectController
             $_SESSION['flash_error'] = 'Project not found.';
         }
 
-        header('Location: ' . App::url('admin/projects'));
+        header('Location: /admin/projects');
         exit;
     }
 
-    // تبدیل رشته تگ‌ها به JSON
+    // تبدیل تگ‌ها به JSON
     private function normalizeTechStack(string $input): string
     {
         $tags = array_map('trim', explode(',', $input));
-        $tags = array_filter($tags); // حذف خالی‌ها
+        $tags = array_filter($tags);
         return json_encode(array_values($tags), JSON_UNESCAPED_UNICODE);
+    }
+    
+    // ساخت Slug ساده
+    private function slugify(string $text): string
+    {
+        $text = preg_replace('~[^\pL\d]+~u', '-', $text);
+        $text = iconv('utf-8', 'us-ascii//TRANSLIT', $text);
+        $text = preg_replace('~[^-\w]+~', '', $text);
+        $text = trim($text, '-');
+        $text = preg_replace('~-+~', '-', $text);
+        return strtolower($text) ?: 'n-a';
     }
 }
