@@ -7,6 +7,7 @@ use App\Controllers\AuthController;
 use App\Controllers\AdminProjectController;
 use App\Controllers\FrontController;
 use App\Controllers\AdminSettingController;
+use App\Controllers\SeoController;
 
 // Autoloader
 spl_autoload_register(function (string $class): void {
@@ -97,5 +98,7 @@ $router->post('/admin/projects/delete/{id}', function ($p) {
     (new AdminProjectController())->delete($p); 
 }, 'auth');
 
+$router->get('/sitemap.xml', function () { (new SeoController())->sitemap(); });
+$router->get('/robots.txt', function () { (new SeoController())->robots(); });
 // اجرا
 $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
