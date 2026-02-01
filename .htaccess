@@ -8,4 +8,8 @@
     # این دستور می‌گوید: اگر درخواست به public نرفته، آن را به public بفرست
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
+
+    php_value upload_max_filesize 20M
+php_value post_max_size 25M
+php_value memory_limit 64M
 </IfModule>

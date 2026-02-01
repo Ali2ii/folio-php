@@ -21,7 +21,7 @@ $bgImage = !empty($rawImg) ? App::image($rawImg) : ''; // مسیر اصلاح ش
 
 // راه‌اندازی سیستم سئو
 // مسیر فایل SeoManager را نسبت به این فایل (Views) پیدا می‌کنیم
-require_once __DIR__ . '/../../Core/SeoManager.php';
+require_once __DIR__ . '/../Core/SeoManager.php';
 $seo = new SeoManager();
 ?>
 <!DOCTYPE html>

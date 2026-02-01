@@ -1,147 +1,177 @@
-<?php
+<?php 
 use App\Core\Security;
 use App\Core\App;
 
-// تشخیص حالت ویرایش یا ایجاد
+// تشخیص حالت ویرایش
 $isEdit = !empty($project['id']);
-$titleValue = $project['title'] ?? '';
-$descValue = $project['description'] ?? '';
-// تبدیل JSON به رشته برای نمایش در اینپوت
-$stackValue = '';
-if (!empty($project['tech_stack'])) {
-    $decoded = json_decode($project['tech_stack'], true);
-    $stackValue = is_array($decoded) ? implode(', ', $decoded) : $project['tech_stack'];
-}
+$actionUrl = $isEdit ? '/admin/projects/edit/' . $project['id'] : '/admin/projects/create';
+$btnText = $isEdit ? 'Update Project' : 'Create Project';
+
+// مقادیر پیش‌فرض برای جاوااسکریپت
+$defaultTitle = $project['title'] ?? '';
+$defaultDesc = $project['description'] ?? '';
+$defaultSeoTitle = $project['seo_title'] ?? '';
+$defaultSeoDesc = $project['seo_desc'] ?? '';
 ?>
 
-<div class="max-w-2xl mx-auto">
-    <div class="flex items-center justify-between mb-6">
-        <h1 class="text-2xl font-bold text-white">
-            <?= $isEdit ? 'Edit Project' : 'New Project' ?>
-        </h1>
-        <a href="<?= App::url('admin/projects') ?>" class="text-sm text-gray-400 hover:text-white transition">
-            &larr; Back to Dashboard
+<div class="max-w-4xl mx-auto">
+    <div class="flex items-center justify-between mb-8">
+        <h1 class="text-3xl font-bold text-white"><?= $title ?></h1>
+        <a href="/admin/projects" class="text-sm text-gray-400 hover:text-white flex items-center gap-2 transition">
+            <i class="ph ph-arrow-left"></i> Back to Dashboard
         </a>
     </div>
 
-    <div class="content-card p-6">
-        <form action="<?= $formAction ?>" method="POST" enctype="multipart/form-data" class="space-y-6">
-            <input type="hidden" name="csrf" value="<?= Security::e($csrf) ?>">
+    <form action="<?= $actionUrl ?>" method="POST" enctype="multipart/form-data" class="space-y-8">
+        <input type="hidden" name="csrf" value="<?= Security::e($csrf) ?>">
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             
-            <div>
-                <label class="block text-xs font-mono text-cyan mb-2 uppercase">Project Title</label>
-                <input type="text" name="title" value="<?= Security::e($titleValue) ?>" required
-                    class="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2 text-white focus:border-cyan focus:outline-none transition">
-            </div>
+            <div class="lg:col-span-2 space-y-6">
+                
+                <div class="content-card p-6 border border-white/10 rounded-2xl bg-white/5">
+                    <label class="block text-xs font-mono text-gray-400 mb-2 uppercase">Title <span class="text-red-500">*</span></label>
+                    <input type="text" name="title" id="input-title" value="<?= Security::e($project['title'] ?? '') ?>" required
+                        class="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-3 text-white focus:border-neon focus:outline-none font-bold text-lg placeholder-gray-700"
+                        oninput="updatePreview()">
+                </div>
 
-            <div>
-                <label class="block text-xs font-mono text-neon mb-2 uppercase">Tech Stack (Comma separated)</label>
-                <input type="text" name="tech_stack" value="<?= Security::e($stackValue) ?>" placeholder="e.g. PHP, Laravel, Vue.js"
-                    class="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2 text-white focus:border-neon focus:outline-none transition">
-            </div>
+                <div class="content-card p-6 border border-white/10 rounded-2xl bg-white/5">
+                    <label class="block text-xs font-mono text-gray-400 mb-2 uppercase">Description</label>
+                    <textarea name="description" id="input-desc" rows="6" 
+                        class="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-3 text-white focus:border-neon focus:outline-none leading-relaxed placeholder-gray-700"
+                        oninput="updatePreview()"><?= Security::e($project['description'] ?? '') ?></textarea>
+                </div>
 
-            <div>
-                <label class="block text-xs font-mono text-gray-400 mb-2 uppercase">Description</label>
-                <textarea name="description" rows="4" required
-                    class="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2 text-white focus:border-white/40 focus:outline-none transition"><?= Security::e($descValue) ?></textarea>
-            </div>
-
-            <div>
-                <label class="block text-xs font-mono text-gray-400 mb-2 uppercase">Project Cover</label>
-                <?php if ($isEdit && !empty($project['image_path'])): ?>
-                    <div class="mb-2">
-                        <img src="<?= Security::e($project['image_path']) ?>" class="h-20 rounded border border-white/10">
-                        <p class="text-xs text-gray-500 mt-1">Current Image</p>
+                <div class="content-card p-6 border border-white/10 rounded-2xl bg-white/5 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <i class="ph ph-google-logo text-6xl text-white"></i>
                     </div>
-                <?php endif; ?>
-                <input type="file" name="image" accept="image/*"
-                    class="block w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20">
-            </div>
-            <div class="mt-8 border-t border-white/10 pt-6">
-    <h3 class="text-lg font-bold text-green-400 mb-4 flex items-center gap-2">
-        <i class="ph ph-google-logo"></i> SEO & Google Preview
-    </h3>
+                    
+                    <h3 class="text-sm font-bold text-green-400 mb-6 border-b border-white/10 pb-2 flex items-center gap-2">
+                        <i class="ph ph-magnifying-glass"></i> Search Engine Optimization
+                    </h3>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        
-        <div class="space-y-4">
-            <div>
-                <label class="block text-xs font-mono text-gray-400 mb-1">SEO Title (Optional)</label>
-                <input type="text" name="seo_title" id="seo_title_input" 
-                       value="<?= Security::e($project['seo_title'] ?? '') ?>"
-                       placeholder="Default: Project Title | Site Name"
-                       class="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-green-500 outline-none">
-            </div>
-            <div>
-                <label class="block text-xs font-mono text-gray-400 mb-1">SEO Description (Meta)</label>
-                <textarea name="seo_desc" id="seo_desc_input" rows="3"
-                       placeholder="Brief summary for search engines..."
-                       class="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-green-500 outline-none"><?= Security::e($project['seo_desc'] ?? '') ?></textarea>
-                <div class="text-right text-[10px] text-gray-500 mt-1"><span id="char_count">0</span>/160</div>
-            </div>
-            <div>
-                 <label class="block text-xs font-mono text-gray-400 mb-1">Keywords (Comma separated)</label>
-                 <input type="text" name="seo_keywords" 
-                        value="<?= Security::e($project['seo_keywords'] ?? '') ?>"
-                        class="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-green-500 outline-none">
-            </div>
-        </div>
+                    <div class="space-y-4 mb-8">
+                        <div>
+                            <label class="block text-xs font-mono text-gray-500 mb-1">SEO Title (Optional)</label>
+                            <input type="text" name="seo_title" id="input-seo-title" value="<?= Security::e($project['seo_title'] ?? '') ?>" 
+                                placeholder="Leave empty to use main title"
+                                class="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-sm text-white focus:border-green-500/50 focus:outline-none transition"
+                                oninput="updatePreview()">
+                            <div class="text-[10px] text-gray-600 mt-1 flex justify-between">
+                                <span>Recommended: ~60 chars</span>
+                                <span id="count-title" class="text-gray-500">0/60</span>
+                            </div>
+                        </div>
 
-        <div>
-            <label class="block text-xs font-mono text-gray-400 mb-2">Google Search Preview</label>
-            <div class="bg-white p-4 rounded-lg shadow-md max-w-xl font-arial">
-                <div class="flex items-center gap-2 mb-1">
-                    <div class="bg-gray-200 rounded-full w-7 h-7 flex items-center justify-center text-xs">
-                         <img src="/favicon.ico" onerror="this.style.display='none'" class="w-4 h-4">
+                        <div>
+                            <label class="block text-xs font-mono text-gray-500 mb-1">SEO Description (Optional)</label>
+                            <textarea name="seo_desc" id="input-seo-desc" rows="2" 
+                                placeholder="Leave empty to use main description"
+                                class="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-sm text-white focus:border-green-500/50 focus:outline-none transition"
+                                oninput="updatePreview()"><?= Security::e($project['seo_desc'] ?? '') ?></textarea>
+                            <div class="text-[10px] text-gray-600 mt-1 flex justify-between">
+                                <span>Recommended: ~160 chars</span>
+                                <span id="count-desc" class="text-gray-500">0/160</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-mono text-gray-500 mb-1">Keywords</label>
+                            <input type="text" name="seo_keywords" value="<?= Security::e($project['seo_keywords'] ?? '') ?>" 
+                                placeholder="e.g. php, react, portfolio"
+                                class="w-full bg-black/20 border border-white/10 rounded px-3 py-2 text-sm text-white focus:border-green-500/50 focus:outline-none">
+                        </div>
                     </div>
-                    <div>
-                        <div class="text-xs text-gray-800">aliasghar.me</div>
-                        <div class="text-[10px] text-gray-500">https://aliasghar.me/project/...</div>
+
+                    <div class="bg-[#202124] p-4 rounded-lg border border-white/10 font-sans select-none">
+                        <div class="text-[11px] text-[#bdc1c6] mb-1">Google Preview</div>
+                        <div class="flex items-center gap-3 mb-1.5">
+                            <div class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-xs">
+                                <i class="ph ph-globe text-gray-400"></i>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-[#dadce0] text-sm leading-none">aliasghar.me</span>
+                                <span class="text-[#bdc1c6] text-xs leading-none">https://aliasghar.me › project</span>
+                            </div>
+                        </div>
+                        <h4 class="text-[#8ab4f8] text-xl truncate hover:underline cursor-pointer mb-0.5 font-normal" id="preview-title">
+                            Loading...
+                        </h4>
+                        <p class="text-[#bdc1c6] text-sm leading-snug line-clamp-2" id="preview-desc">
+                            Loading description...
+                        </p>
                     </div>
                 </div>
-                <a href="#" class="text-[#1a0dab] text-xl hover:underline truncate block" id="google_preview_title">
-                    <?= $project['seo_title'] ?? $project['title'] ?? 'Project Title' ?>
-                </a>
-                <div class="text-sm text-[#4d5156] mt-1 line-clamp-2" id="google_preview_desc">
-                    <?= $project['seo_desc'] ?? $project['description'] ?? 'This is how your project description will appear in Google search results...' ?>
-                </div>
             </div>
-            <p class="text-xs text-gray-500 mt-2 text-center">Simulated Google Desktop Result</p>
-        </div>
-    </div>
-</div>
 
-            <button type="submit" class="w-full bg-white text-black font-bold py-3 rounded-lg hover:bg-gray-200 transition shadow-lg mt-4">
-                <?= $isEdit ? 'Update Project' : 'Create Project' ?>
-            </button>
-        </form>
-    </div>
+            <div class="space-y-6">
+                <div class="content-card p-6 border border-white/10 rounded-2xl bg-white/5">
+                    <label class="block text-xs font-mono text-gray-400 mb-4 uppercase">Project Image</label>
+                    <div class="relative group w-full aspect-video bg-black/30 rounded-xl border-2 border-dashed border-white/10 flex items-center justify-center overflow-hidden hover:border-neon/50 transition">
+                        <?php 
+                        $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?? '');
+                        if (!empty($img)): 
+                             $displayImg = App::image($img);
+                        ?>
+                            <img src="<?= $displayImg ?>" class="absolute inset-0 w-full h-full object-cover opacity-80">
+                            <div class="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition">
+                                <span class="text-white text-xs px-2 py-1 border border-white/30 rounded">Change</span>
+                            </div>
+                        <?php else: ?>
+                            <div class="text-center text-gray-500">
+                                <i class="ph ph-image text-3xl mb-2 block"></i>
+                                <span class="text-xs">Upload Image</span>
+                            </div>
+                        <?php endif; ?>
+                        <input type="file" name="image" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="content-card p-6 border border-white/10 rounded-2xl bg-white/5">
+                    <label class="block text-xs font-mono text-gray-400 mb-2 uppercase">Tech Stack</label>
+                    <input type="text" name="tech_stack" value="<?= Security::e($project['tech_stack'] ?? '') ?>" 
+                        class="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2 text-white focus:border-neon focus:outline-none text-sm" placeholder="PHP, Laravel">
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-neon to-purple-600 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-neon/50 transition-all transform hover:-translate-y-1">
+                    <?= $btnText ?>
+                </button>
+            </div>
+        </div>
+    </form>
 </div>
 
 <script>
-    // اسکریپت پیش‌نمایش زنده
-    const titleInput = document.getElementById('seo_title_input');
-    const descInput = document.getElementById('seo_desc_input');
-    const previewTitle = document.getElementById('google_preview_title');
-    const previewDesc = document.getElementById('google_preview_desc');
-    const mainTitleInput = document.querySelector('input[name="title"]'); // اینپوت اصلی تایتل
-    const mainDescInput = document.querySelector('textarea[name="description"]'); // اینپوت اصلی توضیحات
-
     function updatePreview() {
-        // اگر تایتل سئو خالی بود، از تایتل اصلی استفاده کن
-        let t = titleInput.value.trim() || mainTitleInput.value.trim() || 'Project Title';
-        previewTitle.textContent = t + " | Ali Asghar Portfolio"; // افزودن نام سایت به صورت مجازی
-        
-        // اگر توضیحات سئو خالی بود، از توضیحات اصلی (خلاصه شده) استفاده کن
-        let d = descInput.value.trim() || mainDescInput.value.trim() || 'Description...';
-        if(d.length > 160) d = d.substring(0, 160) + '...';
-        previewDesc.textContent = d;
+        // دریافت مقادیر
+        const title = document.getElementById('input-title').value.trim();
+        const desc = document.getElementById('input-desc').value.trim();
+        const seoTitle = document.getElementById('input-seo-title').value.trim();
+        const seoDesc = document.getElementById('input-seo-desc').value.trim();
 
-        document.getElementById('char_count').textContent = descInput.value.length;
-        document.getElementById('char_count').style.color = descInput.value.length > 160 ? 'red' : 'gray';
+        // منطق: اگر سئو پر بود آن را نشان بده، اگر نه مقدار اصلی
+        const finalTitle = seoTitle ? seoTitle : (title ? title : 'Project Title');
+        const finalDesc = seoDesc ? seoDesc : (desc ? desc : 'Project description will appear here...');
+
+        // آپدیت متن‌ها
+        document.getElementById('preview-title').innerText = finalTitle + ' | Ali Asghar';
+        document.getElementById('preview-desc').innerText = finalDesc;
+
+        // شمارش کاراکتر
+        const titleLen = seoTitle.length;
+        const descLen = seoDesc.length;
+
+        const titleCounter = document.getElementById('count-title');
+        titleCounter.innerText = titleLen + '/60';
+        titleCounter.className = titleLen > 60 ? 'text-red-400' : 'text-gray-500';
+
+        const descCounter = document.getElementById('count-desc');
+        descCounter.innerText = descLen + '/160';
+        descCounter.className = descLen > 160 ? 'text-red-400' : 'text-gray-500';
     }
 
-    [titleInput, descInput, mainTitleInput, mainDescInput].forEach(el => {
-        if(el) el.addEventListener('input', updatePreview);
-    });
+    // اجرا در لحظه لود صفحه
+    document.addEventListener('DOMContentLoaded', updatePreview);
 </script>
