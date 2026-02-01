@@ -1,14 +1,10 @@
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteBase /public/
+RewriteEngine On
+RewriteBase /
 
-  # Send everything to index.php within public
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^ index.php [L]
-</IfModule>
+# اگر فایل یا پوشه واقعی است، آن را باز کن (مهم برای عکس‌ها)
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
 
-# Security headers and PHP execution hardening can be done at server level
-<Files ".env">
-  Require all denied
-</Files>
+# بقیه درخواست‌ها را به index.php بفرست
+RewriteRule ^ index.php [L]
