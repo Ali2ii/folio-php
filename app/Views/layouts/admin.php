@@ -46,8 +46,9 @@ $csrf = Security::csrfToken();
                 NEXUS<span class="text-gray-600">ADMIN</span>
             </a>
             <div class="hidden md:flex gap-1">
-                <a href="<?= App::url('admin/projects') ?>" class="nav-link px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition">Dashboard</a>
-                <a href="<?= App::url('admin/projects/create') ?>" class="nav-link px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition">New Project</a>
+<a href="/admin/projects" class="nav-link px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition">Dashboard</a>
+<a href="/admin/settings" class="nav-link px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition">Settings</a> 
+<a href="/admin/projects/create" class="nav-link px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition">New Project</a>
             </div>
         </div>
 

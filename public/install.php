@@ -1,5 +1,5 @@
 <?php
-// Installer System v2.0 - Secure & Professional
+// Installer System v2.1 - Complete with Settings Table
 declare(strict_types=1);
 
 session_start();
@@ -45,8 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // ذخیره اطلاعات در سشن برای مراحل بعد
             $_SESSION['db_config'] = compact('host', 'name', 'user', 'pass');
             
-            // ساخت محتوای فایل کانفیگ
-            $configContent = "<?php\ndeclare(strict_types=1);\n\nreturn [\n    'DB_HOST' => '$host',\n    'DB_PORT' => 3306,\n    'DB_NAME' => '$name',\n    'DB_USER' => '$user',\n    'DB_PASS' => '$pass',\n];\n";
+            // ساخت محتوای فایل کانفیگ (با APP_ENV برای امنیت)
+            $configContent = "<?php\ndeclare(strict_types=1);\n\nreturn [\n    'APP_ENV' => 'production',\n    'DB_HOST' => '$host',\n    'DB_PORT' => 3306,\n    'DB_NAME' => '$name',\n    'DB_USER' => '$user',\n    'DB_PASS' => '$pass',\n];\n";
             
             // تلاش برای نوشتن فایل config.php
             if (@file_put_contents($configFile, $configContent)) {
@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // مرحله ۲: ساخت جداول و ادمین
+    // مرحله ۲: ساخت جداول، ادمین و تنظیمات اولیه
     if ($step == '2') {
         $adminUser = $_POST['username'] ?? '';
         $adminPass = $_POST['password'] ?? '';
@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $dsn = "mysql:host={$dbParams['host']};dbname={$dbParams['name']};charset=utf8mb4";
                 $pdo = new PDO($dsn, $dbParams['user'], $dbParams['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 
-                // الف) ساخت جداول
+                // الف) ساخت جداول (admins, projects, settings)
                 $sql = "
                 CREATE TABLE IF NOT EXISTS admins (
                     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -93,7 +93,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     tech_stack VARCHAR(255),
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                
+                CREATE TABLE IF NOT EXISTS settings (
+                    setting_key VARCHAR(50) PRIMARY KEY,
+                    setting_value TEXT,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                ";
                 
                 $pdo->exec($sql);
 
@@ -102,7 +109,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt = $pdo->prepare("INSERT INTO admins (username, password_hash) VALUES (:u, :p)");
                 $stmt->execute([':u' => $adminUser, ':p' => $hash]);
 
-                // ج) ایجاد قفل امنیتی
+                // ج) وارد کردن تنظیمات پیش‌فرض سایت
+                $defaults = [
+                    'hero_name' => 'Portfolio Owner',
+                    'hero_title' => 'Full-Stack Developer | AI Engineer',
+                    'hero_bio' => 'Bridging the gap between high-performance Backend logic (FastAPI) and seamless Mobile experiences (Flutter).',
+                    'email' => 'contact@example.com',
+                    'social_github' => 'https://github.com',
+                    'social_linkedin' => 'https://linkedin.com',
+                    'location' => 'Afghanistan',
+                    'resume_link' => '#'
+                ];
+                $stmtSetting = $pdo->prepare("INSERT IGNORE INTO settings (setting_key, setting_value) VALUES (:k, :v)");
+                foreach ($defaults as $key => $value) {
+                    $stmtSetting->execute([':k' => $key, ':v' => $value]);
+                }
+
+                // د) ایجاد قفل امنیتی
                 file_put_contents($lockFile, "INSTALLED ON " . date('Y-m-d H:i:s'));
                 
                 // پاک کردن سشن
@@ -137,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     <div class="mb-6 text-center">
         <h1 class="text-2xl font-bold text-white">🚀 System Installer</h1>
-        <p class="text-slate-400 text-sm">Automated Setup Wizard</p>
+        <p class="text-slate-400 text-sm">Automated Setup Wizard v2.1</p>
     </div>
 
     <?php if ($error): ?>
@@ -203,7 +226,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
         </div>
         <h2 class="text-2xl font-bold text-white">Installation Complete!</h2>
-        <p class="text-slate-400">The database tables and admin account are ready.</p>
+        <p class="text-slate-400">Database initialized & Settings populated.</p>
         <div class="bg-blue-500/10 border border-blue-500/30 p-4 rounded text-left text-sm text-blue-200">
             <strong>🔒 Security Note:</strong><br>
             A lock file (<code>installed.lock</code>) has been created to prevent re-installation.

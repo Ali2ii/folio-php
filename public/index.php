@@ -6,6 +6,7 @@ use App\Core\Security;
 use App\Controllers\AuthController;
 use App\Controllers\AdminProjectController;
 use App\Controllers\FrontController;
+use App\Controllers\AdminSettingController;
 
 // Autoloader
 spl_autoload_register(function (string $class): void {
@@ -30,11 +31,14 @@ if (($config['APP_ENV'] ?? 'development') === 'production') {
 Security::startSecureSession();
 $router = new Router();
 
-// --- روت‌های عمومی (بدون میدلور) ---
 $router->get('/', function () {
-    $model = new App\Models\Project();
-    $projects = $model->getAll();
-    $view = __DIR__ . '/../portfolio.php';
+    $pModel = new \App\Models\Project();
+    $sModel = new \App\Models\Setting();
+    
+    $projects = $pModel->getAll();
+    $settings = $sModel->getAll(); // دریافت تنظیمات
+    
+    $view = __DIR__ . '/../portfolio.php'; 
     if (is_file($view)) require $view;
 });
 
@@ -57,6 +61,14 @@ $router->post('/admin/logout', function () {
     (new AuthController())->logout();
     header('Location: /admin/login');
 });
+
+$router->get('/admin/settings', function () { 
+    (new AdminSettingController())->index(); 
+}, 'auth');
+
+$router->post('/admin/settings', function () { 
+    (new AdminSettingController())->update(); 
+}, 'auth');
 
 // --- روت‌های ادمین (با میدلور 'auth') ---
 // پارامتر سوم 'auth' باعث می‌شود روتر چک کند کاربر لاگین است یا نه
