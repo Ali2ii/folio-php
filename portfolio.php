@@ -2,14 +2,17 @@
 /** @var array $projects */
 /** @var array $settings */
 
+use App\Core\App;
+use App\Core\SeoManager;
+
 // 1. اطمینان از وجود متغیرها
 $projects = $projects ?? [];
 $settings = $settings ?? [];
 
 // 2. فراخوانی سیستم سئو
-// نکته: چون این فایل در ریشه است، مسیر دسترسی به Core اینگونه است
+// چون این فایل در ریشه است، مسیر require متفاوت است
 require_once __DIR__ . '/app/Core/SeoManager.php';
-$seo = new \App\Core\SeoManager();
+$seo = new SeoManager();
 
 // 3. توابع کمکی
 $s = function($key) use ($settings) {
@@ -49,6 +52,7 @@ $normalizeStack = function ($value): array {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <?= $seo->render([]) ?>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -110,7 +114,7 @@ $normalizeStack = function ($value): array {
                       <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-neonGreen opacity-75"></span>
                       <span class="relative inline-flex rounded-full h-3 w-3 bg-neonGreen"></span>
                     </span>
-                    <span class="text-xs font-mono text-neonGreen uppercase tracking-widest">Available for hire</span>
+                    <span class="text-xs font-mono text-neonGreen uppercase tracking-widest">AVAILABLE FOR WORK</span>
                 </div>
                 <h1 class="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400 mb-2">
                     <?= $s('hero_name') ?>
@@ -149,6 +153,7 @@ $normalizeStack = function ($value): array {
                     <span class="tech-badge"><i class="ph ph-docker-logo"></i> Docker</span>
                     <span class="tech-badge"><i class="ph ph-database"></i> PostgreSQL</span>
                 </div>
+                
                 <div class="mt-auto pt-6 border-t border-white/10">
                     <p class="text-xs text-gray-500 font-mono">ENVIRONMENT</p>
                     <div class="mt-2 text-sm text-gray-300 flex items-center gap-2">
@@ -193,7 +198,9 @@ $normalizeStack = function ($value): array {
         <?php if (!empty($projects)): ?>
             <?php foreach ($projects as $project): 
                 $stack = $normalizeStack($project['tech_stack'] ?? []);
-                $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?? '');
+                // استفاده از App::image برای مسیر صحیح عکس
+                $rawImg = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?? '');
+                $img = App::image($rawImg);
             ?>
             <a href="/project/<?= $e($project['id']) ?>" class="bento-card col-span-1 md:col-span-2 p-6 group relative overflow-hidden flex flex-col justify-between min-h-[240px]">
                 <div class="spotlight"></div>
@@ -250,11 +257,13 @@ $normalizeStack = function ($value): array {
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const cards = document.querySelectorAll('.bento-card');
+
             document.addEventListener('mousemove', (e) => {
                 cards.forEach(card => {
                     const rect = card.getBoundingClientRect();
                     const x = e.clientX - rect.left;
                     const y = e.clientY - rect.top;
+
                     card.style.setProperty('--mouse-x', `${x}px`);
                     card.style.setProperty('--mouse-y', `${y}px`);
                 });

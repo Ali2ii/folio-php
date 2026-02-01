@@ -1,5 +1,9 @@
 <?php
-// توابع کمکی
+// استفاده از کلاس‌های هسته
+use App\Core\App;
+use App\Core\SeoManager;
+
+// توابع کمکی برای امنیت
 $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 // پردازش استک تکنولوژی‌ها
@@ -10,12 +14,15 @@ if (!empty($project['tech_stack'])) {
         ? $decoded 
         : array_filter(array_map('trim', explode(',', $project['tech_stack'])));
 }
-$img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?? '');
 
-// >>> اصلاح مسیر فراخوانی SEO <<<
-// فایل در app/Views است، پس ../Core ما را به app/Core می‌برد.
-require_once __DIR__ . '/../Core/SeoManager.php';
-$seo = new \App\Core\SeoManager();
+// انتخاب و اصلاح مسیر تصویر با تابع هوشمند App::image
+$rawImg = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?? '');
+$bgImage = !empty($rawImg) ? App::image($rawImg) : ''; // مسیر اصلاح شده
+
+// راه‌اندازی سیستم سئو
+// مسیر فایل SeoManager را نسبت به این فایل (Views) پیدا می‌کنیم
+require_once __DIR__ . '/../../Core/SeoManager.php';
+$seo = new SeoManager();
 ?>
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
@@ -81,9 +88,9 @@ $seo = new \App\Core\SeoManager();
     </header>
 
     <div class="relative w-full h-[60vh] mt-24 sm:mt-0">
-        <?php if ($img): ?>
+        <?php if ($bgImage): ?>
             <div class="absolute inset-0">
-                <img src="<?= $e($img) ?>" class="w-full h-full object-cover opacity-80">
+                <img src="<?= $e($bgImage) ?>" class="w-full h-full object-cover opacity-80">
                 <div class="absolute inset-0 bg-gradient-to-t from-[#05050A] via-[#05050A]/60 to-transparent"></div>
             </div>
         <?php else: ?>
@@ -107,6 +114,7 @@ $seo = new \App\Core\SeoManager();
 
     <main class="mx-auto max-w-7xl px-4 py-12 relative z-20 -mt-10">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
             <div class="lg:col-span-2 space-y-8">
                 <div class="glass-panel rounded-3xl p-8 md:p-10">
                     <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
@@ -117,6 +125,7 @@ $seo = new \App\Core\SeoManager();
                         <?= nl2br($e($project['description'])) ?>
                     </div>
                 </div>
+
                 <div class="rounded-xl border border-white/10 bg-[#0a0a0c] p-5 font-mono text-xs shadow-2xl overflow-hidden">
                     <div class="flex gap-2 mb-4 opacity-50">
                         <div class="w-3 h-3 rounded-full bg-red-500"></div>
@@ -130,6 +139,7 @@ $seo = new \App\Core\SeoManager();
                     <div class="mt-2 text-gray-500 animate-pulse">_</div>
                 </div>
             </div>
+
             <div class="space-y-6">
                 <div class="glass-panel rounded-3xl p-6">
                     <h3 class="text-xs font-mono uppercase tracking-widest text-gray-400 mb-6 flex items-center gap-2">
@@ -147,6 +157,7 @@ $seo = new \App\Core\SeoManager();
                         <?php endif; ?>
                     </div>
                 </div>
+
                 <div class="glass-panel rounded-3xl p-6">
                     <h3 class="text-xs font-mono uppercase tracking-widest text-gray-400 mb-6 flex items-center gap-2">
                         <i class="ph ph-info"></i> Metadata
@@ -171,8 +182,10 @@ $seo = new \App\Core\SeoManager();
             </div>
         </div>
     </main>
+
     <footer class="mt-20 border-t border-white/5 bg-black py-8 text-center text-xs text-gray-600 font-mono">
         &copy; <?= date('Y') ?> Ali Asghar Yaqubi. System Operational.
     </footer>
+
 </body>
 </html>

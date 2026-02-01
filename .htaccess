@@ -1,9 +1,11 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    
-    # حذف RewriteBase سخت‌کد شده برای سازگاری با هر پوشه‌ای
-    # تمام درخواست‌هایی که فایل یا پوشه واقعی نیستند را به index.php بفرست
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteRule ^ index.php [QSA,L]
+
+    # جلوگیری از لیست شدن فایل‌ها
+    Options -Indexes
+
+    # ریدایرکت هوشمند به پوشه public
+    # این دستور می‌گوید: اگر درخواست به public نرفته، آن را به public بفرست
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>

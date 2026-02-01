@@ -5,42 +5,49 @@ namespace App\Core;
 
 final class App
 {
+    // ... (متد boot همان قبلی بماند) ...
     public static function boot(): void
     {
-        // تنظیمات نمایش خطا (در هاست واقعی 0 باشد)
-        ini_set('display_errors', '0'); 
+        ini_set('display_errors', '0');
         ini_set('log_errors', '1');
         error_reporting(E_ALL);
-
-        // هدرهای امنیتی
-        header("X-Frame-Options: DENY");
-        header("X-Content-Type-Options: nosniff");
-        header("X-XSS-Protection: 1; mode=block");
-        header("Referrer-Policy: strict-origin-when-cross-origin");
-
-        // اتولودر کلاس‌ها
-        spl_autoload_register(function (string $class): void {
-            $prefix = 'App\\';
-            $baseDir = __DIR__ . '/../';
-            if (strncmp($prefix, $class, strlen($prefix)) !== 0) return;
-            $relative = substr($class, strlen($prefix));
-            $file = $baseDir . str_replace('\\', '/', $relative) . '.php';
-            if (is_file($file)) require $file;
-        });
-
         Security::startSecureSession();
     }
 
-    // تابع کمکی برای ساخت آدرس صحیح در لوکال و هاست
+    /**
+     * تولید آدرس هوشمند (سازگار با لوکال و هاست)
+     */
     public static function url(string $path = ''): string
     {
-        $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME']);
-        $scriptDir = dirname($scriptName);
+        // 1. تشخیص آدرس پایه از روی مکان اجرای اسکریپت
+        // این خط شاه‌کلید ماست: dirname($_SERVER['SCRIPT_NAME'])
+        // در لوکال خروجی می‌دهد: /my-project/public
+        // در هاست خروجی می‌دهد: / (یا خالی)
+        $scriptDir = dirname($_SERVER['SCRIPT_NAME']);
         
-        // حذف اسلش اضافه آخر مسیر
-        $base = rtrim($scriptDir, '/');
+        // تمیزکاری اسلش‌ها
+        $baseUrl = rtrim(str_replace('\\', '/', $scriptDir), '/');
         
-        // ترکیب آدرس پایه با مسیر درخواستی
-        return $base . '/' . ltrim($path, '/');
+        // اگر آدرس ورودی با http شروع شده، دست نزن
+        if (str_starts_with($path, 'http')) {
+            return $path;
+        }
+
+        return $baseUrl . '/' . ltrim($path, '/');
+    }
+
+    /**
+     * اصلاح مسیر تصاویر (برای حل مشکل public اضافه)
+     */
+    public static function image(string $path): string
+    {
+        if (empty($path)) return '';
+        if (str_starts_with($path, 'http')) return $path;
+
+        // حذف /public های احتمالی از آدرس ذخیره شده در دیتابیس
+        $cleanPath = str_replace(['/public/public/', '/public/'], '/', $path);
+        
+        // استفاده از url() برای ساخت آدرس نهایی و صحیح
+        return self::url($cleanPath);
     }
 }

@@ -1,4 +1,7 @@
-<?php use App\Core\Security; ?>
+<?php 
+use App\Core\Security;
+use App\Core\App; // اضافه شدن کلاس App
+?>
 
 <div class="max-w-4xl mx-auto">
     <h1 class="text-3xl font-bold text-white mb-8">General Settings</h1>
@@ -14,7 +17,7 @@
                     <label class="block text-xs font-mono text-gray-400 mb-2 uppercase">Website Favicon</label>
                     <div class="flex items-center gap-4">
                         <?php if (!empty($settings['favicon'])): ?>
-                            <img src="<?= $settings['favicon'] ?>" class="w-10 h-10 rounded bg-white/10 p-1">
+                            <img src="<?= App::image($settings['favicon']) ?>" class="w-10 h-10 rounded bg-white/10 p-1">
                         <?php endif; ?>
                         <input type="file" name="favicon" accept=".ico,.png,.jpg" 
                             class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-neon/10 file:text-neon hover:file:bg-neon/20 transition">
@@ -26,7 +29,7 @@
                     <label class="block text-xs font-mono text-gray-400 mb-2 uppercase">Default Social Share Image</label>
                     <div class="flex items-center gap-4">
                         <?php if (!empty($settings['default_og_image'])): ?>
-                            <img src="<?= $settings['default_og_image'] ?>" class="w-16 h-10 object-cover rounded border border-white/10">
+                            <img src="<?= App::image($settings['default_og_image']) ?>" class="w-16 h-10 object-cover rounded border border-white/10">
                         <?php endif; ?>
                         <input type="file" name="default_og_image" accept="image/*" 
                             class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-500/10 file:text-purple-400 hover:file:bg-purple-500/20 transition">
