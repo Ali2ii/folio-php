@@ -3,59 +3,109 @@ declare(strict_types=1);
 
 namespace App\Traits;
 
+use finfo;
+use RuntimeException;
+use GdImage;
+
 trait SecureFileUpload
 {
+    // ... (متدهای resolveUploadDir, ensureUploadDir, sanitizeFilename ثابت می‌مانند) ...
+    // کدهای قبلی را اینجا کپی کنید یا نگه دارید، تغییر اصلی در متد uploadImage است:
+
+    // متدهای کمکی که قبلاً داشتید باید باشند (برای خلاصه شدن اینجا تکرار نکردم)
+    protected function resolveUploadDir(): string { /* ... همان کد قبلی ... */ 
+        $docRoot = rtrim(str_replace('\\', '/', (string)($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+        $scriptDir = rtrim(dirname(str_replace('\\', '/', (string)$_SERVER['SCRIPT_NAME'])), '/');
+        $base = $scriptDir === '/' ? '' : $scriptDir;
+        $abs = $docRoot . $base . '/uploads';
+        if ($docRoot && is_dir($docRoot)) return $abs;
+        return rtrim(__DIR__ . '/../../public/uploads', '/');
+    }
+    
+    protected function ensureUploadDir(string $dir): void { /* ... همان کد قبلی ... */
+        if (!is_dir($dir)) @mkdir($dir, 0755, true);
+        $ht = $dir . '/.htaccess';
+        if (!file_exists($ht)) @file_put_contents($ht, "Deny from all\n<FilesMatch \.(webp|jpg|jpeg|png|gif)$>\nAllow from all\n</FilesMatch>");
+    }
+    
+    protected function sanitizeFilename(string $name): string { /* ... همان کد قبلی ... */ 
+        return preg_replace('/[^A-Za-z0-9_\.-]/', '_', $name) ?: 'file';
+    }
+
     /**
-     * مدیریت آپلود فایل امن
-     * * @param array $file آرایه $_FILES['input_name']
-     * @param string $directory پوشه مقصد (پیش‌فرض: uploads)
-     * @return array [success => bool, message => string, path => string]
+     * آپلود، تغییر سایز و تبدیل به WebP
      */
-    protected function uploadFile(array $file, string $directory = 'uploads'): array
+    protected function uploadImage(array $file): array
     {
-        // 1. بررسی ارورهای اولیه PHP
-        if ($file['error'] !== UPLOAD_ERR_OK) {
-            return ['success' => false, 'message' => 'File upload error code: ' . $file['error']];
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return ['success' => false, 'message' => 'Upload error'];
         }
 
-        // 2. بررسی نوع فایل (MIME Type)
-        $allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mimeType = $finfo->file($file['tmp_name']);
+        $tmpName = $file['tmp_name'];
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($tmpName);
 
-        if (!in_array($mimeType, $allowedTypes)) {
-            return ['success' => false, 'message' => 'Invalid file type. Only JPG, PNG, WEBP allowed.'];
+        // فرمت‌های مجاز برای تبدیل
+        $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+        if (!in_array($mime, $allowed)) {
+            return ['success' => false, 'message' => 'Invalid file type'];
         }
 
-        // 3. بررسی سایز (مثلاً حداکثر 5 مگابایت)
-        if ($file['size'] > 5 * 1024 * 1024) {
-            return ['success' => false, 'message' => 'File is too large (Max 5MB).'];
-        }
-
-        // 4. ساخت نام یکتا و مسیر
-        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-        $filename = uniqid('proj_', true) . '.' . $extension;
+        // ساخت نام فایل جدید با پسوند .webp
+        $baseName = $this->sanitizeFilename(pathinfo($file['name'], PATHINFO_FILENAME));
+        $destName = $baseName . '-' . bin2hex(random_bytes(6)) . '.webp';
         
-        // مسیر فیزیکی روی سرور
-        $publicPath = __DIR__ . '/../../public/';
-        $uploadDir = $publicPath . $directory;
+        $uploadDir = $this->resolveUploadDir();
+        $this->ensureUploadDir($uploadDir);
+        $destPath = rtrim($uploadDir, '/') . '/' . $destName;
 
-        // اگر پوشه نبود، بساز
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
+        // --- پردازش تصویر (Resize + Convert to WebP) ---
+        try {
+            // 1. ایجاد منبع تصویر از فایل اصلی
+            $image = match ($mime) {
+                'image/jpeg' => imagecreatefromjpeg($tmpName),
+                'image/png'  => imagecreatefrompng($tmpName),
+                'image/gif'  => imagecreatefromgif($tmpName),
+                'image/webp' => imagecreatefromwebp($tmpName),
+                default => throw new RuntimeException('Unsupported image type')
+            };
+
+            if (!$image) throw new RuntimeException('Failed to load image');
+
+            // 2. تغییر سایز (اگر عرض بیشتر از 1200px باشد)
+            $maxWidth = 1200;
+            $width = imagesx($image);
+            $height = imagesy($image);
+
+            if ($width > $maxWidth) {
+                $newWidth = $maxWidth;
+                $newHeight = (int)(($height / $width) * $newWidth);
+                $resized = imagecreatetruecolor($newWidth, $newHeight);
+
+                // حفظ شفافیت (Transparency) برای PNG/WebP
+                imagealphablending($resized, false);
+                imagesavealpha($resized, true);
+                
+                imagecopyresampled($resized, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+                imagedestroy($image);
+                $image = $resized;
+            }
+
+            // 3. ذخیره با فرمت WebP (کیفیت 80)
+            if (!imagewebp($image, $destPath, 80)) {
+                throw new RuntimeException('Failed to save WebP');
+            }
+            imagedestroy($image);
+
+        } catch (\Throwable $e) {
+            return ['success' => false, 'message' => 'Image processing failed: ' . $e->getMessage()];
         }
 
-        $destination = $uploadDir . '/' . $filename;
+        // ساخت URL عمومی
+        $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME']);
+        $urlBase = rtrim(dirname($scriptName), '/');
+        $publicUrl = ($urlBase === '/' ? '' : $urlBase) . '/uploads/' . $destName;
 
-        // 5. انتقال فایل
-        if (move_uploaded_file($file['tmp_name'], $destination)) {
-            return [
-                'success' => true, 
-                'path' => '/' . $directory . '/' . $filename, // مسیری که در دیتابیس ذخیره می‌شود
-                'message' => 'Uploaded successfully'
-            ];
-        }
-
-        return ['success' => false, 'message' => 'Failed to move uploaded file. Check permissions.'];
+        return ['success' => true, 'path' => $publicUrl, 'mime' => 'image/webp'];
     }
 }
