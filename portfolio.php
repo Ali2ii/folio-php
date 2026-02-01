@@ -1,8 +1,32 @@
 <?php
 /** @var array $projects */
+/** @var array $settings */
+
+// اطمینان از وجود متغیرها
 $projects = $projects ?? [];
-$e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
-// تابع کمکی برای تبدیل استک تکنولوژی‌ها
+$settings = $settings ?? [];
+
+// تابع کمکی برای خواندن امن تنظیمات (با مقدار پیش‌فرض)
+$s = function($key) use ($settings) {
+    // مقادیر پیش‌فرض برای جلوگیری از خالی بودن صفحه در اولین اجرا
+    $defaults = [
+        'hero_name' => 'Ali Asghar Yaqubi',
+        'hero_title' => 'Full-Stack Developer | AI Engineer',
+        'hero_bio' => 'Bridging the gap between high-performance Backend logic and seamless Mobile experiences.',
+        'email' => 'contact@aliasghar.me',
+        'resume_link' => '#',
+        'social_github' => 'https://github.com',
+        'social_linkedin' => 'https://linkedin.com',
+        'location' => 'Afghanistan'
+    ];
+    
+    $value = $settings[$key] ?? $defaults[$key] ?? '';
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+};
+
+$e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+// تابع تبدیل استک تکنولوژی‌ها
 $normalizeStack = function ($value): array {
     if (is_array($value)) return array_values(array_filter(array_map('strval', $value)));
     if (is_string($value)) {
@@ -21,7 +45,7 @@ $normalizeStack = function ($value): array {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ali Asghar Yaqubi | Full-Stack Architect</title>
+    <title><?= $s('hero_name') ?> | Portfolio</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -86,21 +110,24 @@ $normalizeStack = function ($value): array {
                     <span class="text-xs font-mono text-neonGreen uppercase tracking-widest">Available for hire</span>
                 </div>
                 <h1 class="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400 mb-2">
-                    Ali Asghar Yaqubi
+                    <?= $s('hero_name') ?>
                 </h1>
-                <h2 class="text-xl text-neonPurple font-mono mb-6">Full-Stack Developer | AI Engineer</h2>
+                <h2 class="text-xl text-neonPurple font-mono mb-6"><?= $s('hero_title') ?></h2>
                 <p class="text-gray-400 leading-relaxed max-w-md">
-                    Bridging the gap between high-performance Backend logic (<span class="text-white">FastAPI</span>) and seamless Mobile experiences (<span class="text-white">Flutter</span>). Obsessed with Deep Learning and building systems that matter.
+                    <?= $s('hero_bio') ?>
                 </p>
             </div>
             <div class="mt-6 flex gap-4 relative z-10">
-                <a href="mailto:contact@aliasghar.me" class="px-6 py-2 rounded-lg bg-white text-black font-semibold hover:bg-gray-200 transition-colors flex items-center gap-2">
+                <a href="mailto:<?= $s('email') ?>" class="px-6 py-2 rounded-lg bg-white text-black font-semibold hover:bg-gray-200 transition-colors flex items-center gap-2">
                     <i class="ph ph-envelope-simple text-lg"></i> Contact
                 </a>
-                <a href="/admin/login" class="px-6 py-2 rounded-lg border border-white/20 hover:bg-white/10 transition-colors flex items-center gap-2 text-sm font-mono">
-                    <i class="ph ph-lock-key text-lg"></i> ADMIN
+                <a href="<?= $s('resume_link') ?>" class="px-6 py-2 rounded-lg border border-white/20 hover:bg-white/10 transition-colors flex items-center gap-2">
+                    <i class="ph ph-file-text text-lg"></i> Resume
                 </a>
             </div>
+            <a href="/admin/login" class="absolute bottom-8 right-8 text-xs font-mono text-gray-700 hover:text-gray-500 transition-colors">
+                <i class="ph ph-lock-key"></i>
+            </a>
         </div>
 
         <div class="bento-card col-span-1 md:col-span-1 md:row-span-2 p-6 flex flex-col group">
@@ -146,17 +173,17 @@ $normalizeStack = function ($value): array {
             <div class="relative z-10">
                 <h3 class="text-sm font-bold text-gray-400 uppercase mb-4">Connect</h3>
                 <div class="flex gap-4 justify-center">
-                    <a href="#" class="h-12 w-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 hover:border-white/30 transition-all">
+                    <a href="<?= $s('social_github') ?>" target="_blank" class="h-12 w-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 hover:border-white/30 transition-all">
                         <i class="ph ph-github-logo text-2xl text-white"></i>
                     </a>
-                    <a href="#" class="h-12 w-12 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center hover:bg-blue-600/30 hover:border-blue-400 transition-all">
+                    <a href="<?= $s('social_linkedin') ?>" target="_blank" class="h-12 w-12 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center hover:bg-blue-600/30 hover:border-blue-400 transition-all">
                         <i class="ph ph-linkedin-logo text-2xl text-blue-400"></i>
                     </a>
                 </div>
             </div>
             <div class="relative z-10 text-center mt-4">
                 <span class="text-xs text-gray-500 flex items-center justify-center gap-1">
-                    <i class="ph ph-map-pin"></i> Based in Afghanistan
+                    <i class="ph ph-map-pin"></i> Based in <?= $s('location') ?>
                 </span>
             </div>
         </div>
@@ -164,6 +191,7 @@ $normalizeStack = function ($value): array {
         <?php if (!empty($projects)): ?>
             <?php foreach ($projects as $project): 
                 $stack = $normalizeStack($project['tech_stack'] ?? []);
+                // انتخاب تصویر یا استفاده از پیش‌فرض برای خالی نماندن
                 $img = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?? '');
             ?>
             <a href="/project/<?= $e($project['id']) ?>" class="bento-card col-span-1 md:col-span-2 p-6 group relative overflow-hidden flex flex-col justify-between min-h-[240px]">
@@ -215,7 +243,7 @@ $normalizeStack = function ($value): array {
     </main>
 
     <footer id="contact" class="mt-12 text-gray-600 text-sm font-mono">
-        &copy; <?= date('Y') ?> Ali Asghar Yaqubi. All Systems Operational.
+        &copy; <?= date('Y') ?> <?= $s('hero_name') ?>. All Systems Operational.
     </footer>
 
     <script>
