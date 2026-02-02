@@ -60,35 +60,35 @@ use App\Core\App;
         </div>
     </div>
 
-    <div class="content-card p-6">
+<div class="content-card p-6">
         <h3 class="text-lg font-bold text-white mb-6">Top Pages</h3>
         <div class="space-y-4">
             <?php if (!empty($topPages)): ?>
-                <?php foreach ($topPages as $page):
+                <?php foreach ($topPages as $page): 
                     // تعیین آدرس نهایی با بررسی هر دو حالت ممکن
                     $finalUrl = $page['page_url'] ?? ($page['url'] ?? '/');
                     // اطمینان از اینکه خالی نیست
                     if (empty($finalUrl)) $finalUrl = '/';
                 ?>
-                    <div class="group">
-                        <div class="flex justify-between text-sm mb-1">
-                            <span class="text-gray-300 truncate w-3/4" title="<?= htmlspecialchars($finalUrl) ?>">
-                                <?php
+                <div class="group">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-300 truncate w-3/4" title="<?= htmlspecialchars($finalUrl) ?>">
+                            <?php 
                                 // استخراج مسیر از URL (مثلاً /project/test به جای http://domain/project/test)
                                 $path = parse_url($finalUrl, PHP_URL_PATH);
-                                echo htmlspecialchars($path ?: $finalUrl);
-                                ?>
-                            </span>
-                            <span class="text-neon font-mono"><?= $page['visit_count'] ?></span>
-                        </div>
-                        <div class="h-1.5 bg-black/40 rounded-full overflow-hidden">
-                            <?php
-                            $max = isset($topPages[0]['visit_count']) ? $topPages[0]['visit_count'] : 1;
-                            $percent = ($page['visit_count'] / max(1, $max)) * 100;
+                                echo htmlspecialchars($path ?: $finalUrl); 
                             ?>
-                            <div class="h-full bg-gradient-to-r from-blue-500 to-neon w-[<?= $percent ?>%]"></div>
-                        </div>
+                        </span>
+                        <span class="text-neon font-mono"><?= $page['visit_count'] ?></span>
                     </div>
+                    <div class="h-1.5 bg-black/40 rounded-full overflow-hidden">
+                        <?php 
+                            $max = isset($topPages[0]['visit_count']) ? $topPages[0]['visit_count'] : 1;
+                            $percent = ($page['visit_count'] / max(1, $max)) * 100; 
+                        ?>
+                        <div class="h-full bg-gradient-to-r from-blue-500 to-neon w-[<?= $percent ?>%]"></div>
+                    </div>
+                </div>
                 <?php endforeach; ?>
             <?php else: ?>
                 <p class="text-sm text-gray-500">No data yet.</p>
