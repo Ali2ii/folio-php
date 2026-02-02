@@ -9,40 +9,60 @@ class AnalyticsController
 {
     public function track(): void
     {
-        // دریافت داده‌های JSON
-        $input = json_decode(file_get_contents('php://input'), true);
-        if (!$input) return;
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
 
-        $type = $input['type'] ?? 'view';
+        // نادیده گرفتن ادمین (برای تست واقعی حتما با مرورگر دیگر یا Incognito تست کنید)
+        if (!empty($_SESSION['admin_id'])) {
+            header('Content-Type: application/json');
+            echo json_encode(['status' => 'skipped']);
+            return;
+        }
+
+        $input = file_get_contents('php://input');
+        $data = json_decode($input, true);
+
+        if (!$data) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error']);
+            return;
+        }
+
         $model = new Analytics();
+        $type = $data['type'] ?? 'view';
 
         if ($type === 'view') {
-            // ثبت بازدید اولیه
-            $id = $model->logVisit([
-                'uuid' => $input['uuid'] ?? 'guest',
-                'url' => $input['url'] ?? '',
-                'referrer' => $input['referrer'] ?? '',
+            // >>> اصلاح کلیدها و دریافت اطلاعات <<<
+            $visitData = [
+                'uuid' => $data['uuid'] ?? 'guest',
+                'url' => $data['url'] ?? '/',
+                'referrer' => $data['referrer'] ?? '',
                 'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
-                'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '',
-                'device_type' => $this->detectDevice(),
-            ]);
+                
+                // اصلاح نام کلیدها برای هماهنگی با مدل
+                'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '', 
+                'device_type' => $this->detectDevice()
+            ];
+
+            $id = $model->logVisit($visitData);
             
-            // بازگرداندن ID رکورد به فرانت برای آپدیت‌های بعدی
+            header('Content-Type: application/json');
             echo json_encode(['status' => 'ok', 'visit_id' => $id]);
         } 
         elseif ($type === 'heartbeat') {
-            // آپدیت زمان
-            $visitId = (int)($input['visit_id'] ?? 0);
-            $duration = (int)($input['duration'] ?? 0);
+            $visitId = (int)($data['visit_id'] ?? 0);
+            $duration = (int)($data['duration'] ?? 0);
+            
             if ($visitId > 0) {
                 $model->updateDuration($visitId, $duration);
             }
+            header('Content-Type: application/json');
             echo json_encode(['status' => 'ok']);
         }
     }
 
-    private function detectDevice(): string
-    {
+    private function detectDevice(): string {
         $ua = strtolower($_SERVER['HTTP_USER_AGENT'] ?? '');
         if (str_contains($ua, 'mobile') || str_contains($ua, 'android') || str_contains($ua, 'iphone')) {
             return 'mobile';

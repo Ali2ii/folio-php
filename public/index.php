@@ -120,6 +120,11 @@ $router->post('/admin/projects/delete/{id}', function ($params) {
     (new AdminProjectController())->delete($params);
 }, 'auth');
 
+// صفحه تمام بازدیدکنندگان (جدید)
+$router->get('/admin/visitors', function () {
+    (new AdminProjectController())->allVisitors();
+}, 'auth');
+
 // جزئیات بازدیدکننده (آنالیتیکس)
 $router->get('/admin/visitor/{uuid}', function ($params) {
     (new AdminProjectController())->visitorDetails($params);
