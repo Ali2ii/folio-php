@@ -2,7 +2,7 @@
 use App\Core\Security;
 use App\Models\Setting;
 
-$csrf = Security::csrfToken();
+$csrf = Security::generateCsrfToken();
 $error = $_SESSION['flash_error'] ?? null;
 unset($_SESSION['flash_error']);
 
@@ -52,7 +52,7 @@ $favicon = $settings['favicon'] ?? '';
         </div>
 
         <form action="/admin/login" method="POST" class="bg-[#0F1115] border border-white/10 p-8 rounded-2xl shadow-2xl">
-            <input type="hidden" name="csrf" value="<?= $csrf ?>">
+            <input type="hidden" name="csrf" value="<?= Security::generateCsrfToken() ?>">
             
             <?php if ($error): ?>
                 <div class="mb-6 p-3 rounded bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-mono">

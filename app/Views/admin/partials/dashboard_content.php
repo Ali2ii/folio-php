@@ -92,7 +92,7 @@ if (!empty($projects)) {
                 <i class="ph-thin ph-pencil-simple"></i> Edit
               </a>
               <form method="post" action="/admin/projects/delete/<?= (int)$p['id'] ?>" onsubmit="return confirm('Delete this project?');">
-                <input type="hidden" name="csrf" value="<?= Security::e(Security::csrfToken()) ?>">
+                <input type="hidden" name="csrf" value="<?= Security::generateCsrfToken() ?>">
                 <button type="submit" class="inline-flex items-center gap-2 rounded-md bg-rose-600 px-3 py-1.5 text-sm text-white hover:bg-rose-500">
                   <i class="ph-thin ph-trash"></i> Delete
                 </button>

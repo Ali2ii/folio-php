@@ -67,7 +67,7 @@ trait SecureFileUpload
                 imagealphablending($resized, false);
                 imagesavealpha($resized, true);
                 imagecopyresampled($resized, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
-                imagedestroy($image);
+                // imagedestroy($image);
                 $image = $resized;
             }
 
@@ -75,7 +75,7 @@ trait SecureFileUpload
             if (!imagewebp($image, $destPath, 80)) {
                 throw new RuntimeException('Failed to save WebP file');
             }
-            imagedestroy($image);
+            // imagedestroy($image);
 
         } catch (\Throwable $e) {
             return ['success' => false, 'message' => 'Processing error: ' . $e->getMessage()];
