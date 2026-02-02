@@ -1,0 +1,24 @@
+[2026-02-02 22:25:55] [CRITICAL] Exception: این یک خطای آزمایشی برای تست سیستم لاگ است! in /home/aliasghar2/Documents/php_pro/public/index.php:59
+Stack Trace: #0 [internal function]: {closure}()
+#1 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
+#2 /home/aliasghar2/Documents/php_pro/public/index.php(120): App\Core\Router->dispatch()
+#3 {main}
+-------------------
+[2026-02-02 22:26:14] [CRITICAL] Exception: این یک خطای آزمایشی برای تست سیستم لاگ است! in /home/aliasghar2/Documents/php_pro/public/index.php:59
+Stack Trace: #0 [internal function]: {closure}()
+#1 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
+#2 /home/aliasghar2/Documents/php_pro/public/index.php(120): App\Core\Router->dispatch()
+#3 {main}
+-------------------
+[2026-02-02 22:26:17] [CRITICAL] Exception: این یک خطای آزمایشی برای تست سیستم لاگ است! in /home/aliasghar2/Documents/php_pro/public/index.php:59
+Stack Trace: #0 [internal function]: {closure}()
+#1 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
+#2 /home/aliasghar2/Documents/php_pro/public/index.php(120): App\Core\Router->dispatch()
+#3 {main}
+-------------------
+[2026-02-02 22:26:39] [CRITICAL] Exception: این یک خطای آزمایشی برای تست سیستم لاگ است! in /home/aliasghar2/Documents/php_pro/public/index.php:59
+Stack Trace: #0 [internal function]: {closure}()
+#1 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
+#2 /home/aliasghar2/Documents/php_pro/public/index.php(120): App\Core\Router->dispatch()
+#3 {main}
+-------------------
