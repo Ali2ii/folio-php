@@ -9,13 +9,22 @@ class SchemaManager
 
     public function __construct()
     {
+        // در حالت عادی از دیتابیس اصلی استفاده می‌کند
         $this->db = Database::getInstance();
+    }
+
+    // >>> این همان تابعی است که گم شده بود <<<
+    // این تابع اجازه می‌دهد نصاب (Installer) کانکشن جدید را به این کلاس تزریق کند
+    public function forceConnection(PDO $pdo): void
+    {
+        $this->db = $pdo;
     }
 
     // بررسی سلامت دیتابیس و یافتن مشکلات
     public function diagnose(): array
     {
         $issues = [];
+        // لیست فایل‌های اسکیما
         $schemas = glob(__DIR__ . '/../../database/schemas/*.php');
 
         foreach ($schemas as $file) {
@@ -40,11 +49,8 @@ class SchemaManager
 
             // 2. بررسی ستون‌های گمشده (Missing)
             foreach ($definedCols as $colName => $definition) {
-                // اگر ستون در کد هست ولی در دیتابیس نیست
                 if (!in_array($colName, $dbColNames)) {
-                    
-                    // >>> هوش مصنوعی: تشخیص تغییر نام <<<
-                    // اگر مثلا page_url نیست، ولی url هست، پیشنهاد Rename بده
+                    // تشخیص هوشمند تغییر نام
                     if ($colName === 'page_url' && in_array('url', $dbColNames)) {
                         $issues[] = [
                             'type' => 'RENAME_NEEDED',
@@ -52,7 +58,7 @@ class SchemaManager
                             'col_old' => 'url',
                             'col_new' => 'page_url',
                             'def' => $definition,
-                            'message' => "Potential rename detected: 'url' -> 'page_url' (Preserves Data)",
+                            'message' => "Rename 'url' -> 'page_url'",
                             'action' => 'rename_column'
                         ];
                     } else {
@@ -63,22 +69,6 @@ class SchemaManager
                             'def' => $definition,
                             'message' => "Column '$colName' is missing.",
                             'action' => 'add_column'
-                        ];
-                    }
-                }
-            }
-
-            // 3. بررسی ستون‌های اضافه (Orphan) - فقط هشدار
-            foreach ($dbColNames as $dbCol) {
-                if (!array_key_exists($dbCol, $definedCols) && $dbCol !== 'id') {
-                    // اگر این ستون کاندیدای تغییر نام نباشد، هشدار بده
-                    if (!($dbCol === 'url' && array_key_exists('page_url', $definedCols))) {
-                        $issues[] = [
-                            'type' => 'EXTRA_COLUMN',
-                            'table' => $table,
-                            'column' => $dbCol,
-                            'message' => "Column '$dbCol' exists in DB but not in Schema (Safe to ignore).",
-                            'action' => 'ignore'
                         ];
                     }
                 }
@@ -104,9 +94,6 @@ class SchemaManager
             }
 
             if ($issue['action'] === 'rename_column') {
-                // انتقال هوشمند داده‌ها
-                // 1. اگر MySQL 8+ باشد: RENAME COLUMN
-                // 2. روش عمومی امن: CHANGE
                 $sql = "ALTER TABLE {$issue['table']} CHANGE {$issue['col_old']} {$issue['col_new']} {$issue['def']}";
                 $this->db->exec($sql);
                 return true;
@@ -114,26 +101,34 @@ class SchemaManager
 
             return false;
         } catch (\Throwable $e) {
+            // لاگ کردن خطا در صورت نیاز
             return false;
         }
     }
 
     // توابع کمکی
     private function tableExists($table) {
-        return count($this->db->query("SHOW TABLES LIKE '$table'")->fetchAll()) > 0;
+        try {
+            $result = $this->db->query("SHOW TABLES LIKE '$table'");
+            return $result && count($result->fetchAll()) > 0;
+        } catch (\Exception $e) {
+            return false;
+        }
     }
     
     private function getDbColumns($table) {
         return $this->db->query("SHOW COLUMNS FROM $table")->fetchAll(PDO::FETCH_ASSOC);
     }
     
-    // متد createTable را از کد قبلی خود نگه دارید یا دوباره بنویسید
     private function createTable($table, $columns) {
         $colsSql = [];
         foreach ($columns as $name => $def) {
             $colsSql[] = "$name $def";
         }
-        $sql = "CREATE TABLE IF NOT EXISTS $table (" . implode(", ", $colsSql) . ")";
+        // افزودن کلیدهای اصلی و یونیک که شاید در تعریف ستون نباشند
+        // (فعلا ساده در نظر می‌گیریم چون در خود definition هست)
+        
+        $sql = "CREATE TABLE IF NOT EXISTS `$table` (" . implode(", ", $colsSql) . ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
         $this->db->exec($sql);
     }
 }

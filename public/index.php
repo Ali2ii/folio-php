@@ -71,28 +71,37 @@ $router->post('/api/analytics', function () {
 
 // --- روت‌های ادمین (Admin) ---
 
+// ریدایرکت‌های هوشمند (برای جلوگیری از 404)
+$router->get('/admin', function () {
+    header('Location: /admin/dashboard');
+    exit;
+});
+
 // لاگین (GET)
 $router->get('/admin/login', function () {
     if (!empty($_SESSION['admin_id'])) {
-        header('Location: /admin/projects');
+        header('Location: /admin/dashboard'); // تغییر به داشبورد
         exit;
     }
     require __DIR__ . '/../app/Views/auth/login.php';
 });
 
-// لاگین (POST) - >>> اصلاح شده <<<
+// لاگین (POST)
 $router->post('/admin/login', function () {
-    // اصلاح: متد login ورودی نمی‌گیرد و خودش ریدایرکت را انجام می‌دهد
     (new AuthController())->login();
 });
 
 // خروج
 $router->post('/admin/logout', function () {
     (new AuthController())->logout();
-    header('Location: /admin/login');
 });
 
-// داشبورد و مدیریت پروژه‌ها
+// >>> داشبورد اصلی (این همان روتی است که گم شده بود) <<<
+$router->get('/admin/dashboard', function () {
+    (new AdminProjectController())->index();
+}, 'auth');
+
+// برای سازگاری با لینک‌های قدیمی
 $router->get('/admin/projects', function () {
     (new AdminProjectController())->index();
 }, 'auth');
@@ -120,17 +129,16 @@ $router->post('/admin/projects/delete/{id}', function ($params) {
     (new AdminProjectController())->delete($params);
 }, 'auth');
 
-// صفحه تمام بازدیدکنندگان (جدید)
+// بازدیدکنندگان
 $router->get('/admin/visitors', function () {
     (new AdminProjectController())->allVisitors();
 }, 'auth');
 
-// جزئیات بازدیدکننده (آنالیتیکس)
 $router->get('/admin/visitor/{uuid}', function ($params) {
     (new AdminProjectController())->visitorDetails($params);
 }, 'auth');
 
-// مدیریت دیتابیس (Sync)
+// مدیریت دیتابیس
 $router->get('/admin/database', function () { 
     (new AdminDatabaseController())->index(); 
 }, 'auth');
@@ -139,14 +147,12 @@ $router->post('/admin/database', function () {
     (new AdminDatabaseController())->index(); 
 }, 'auth');
 
-// تنظیمات سایت (GET)
+// تنظیمات سایت
 $router->get('/admin/settings', function () {
     (new AdminSettingController())->index();
 }, 'auth');
 
-// تنظیمات سایت (POST) - >>> اضافه شده (قبلاً نبود) <<<
 $router->post('/admin/settings', function () {
-    // متد index خودش POST را تشخیص می‌دهد و update را صدا می‌زند
     (new AdminSettingController())->index();
 }, 'auth');
 
