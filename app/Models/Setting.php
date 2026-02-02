@@ -15,26 +15,46 @@ class Setting
         $this->db = Database::getInstance();
     }
 
+    // دریافت تمام تنظیمات به صورت آرایه (Key => Value)
     public function getAll(): array
     {
-        $stmt = $this->db->query("SELECT setting_key, setting_value FROM settings");
-        return $stmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+        try {
+            // تلاش برای خواندن اطلاعات
+            $stmt = $this->db->query("SELECT setting_key, setting_value FROM settings");
+            $result = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+            return $result ?: [];
+        } catch (\Exception $e) {
+            // >>> نکته مهم: <<<
+            // اگر جدول وجود نداشت (ارور 1146)، به جای متوقف کردن سایت،
+            // یک آرایه خالی برمی‌گردانیم تا صفحه ادمین باز شود و بتوانید Sync کنید.
+            return [];
+        }
     }
 
-    public function updateBatch(array $settings): void
+    // ذخیره یا آپدیت تنظیمات
+    public function updateBatch(array $data): void
     {
-        // اصلاح مهم: استفاده از روش استاندارد برای جلوگیری از ارور PDO
-        $sql = "INSERT INTO settings (setting_key, setting_value) 
-                VALUES (:k, :v) 
-                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)";
-        
-        $stmt = $this->db->prepare($sql);
+        // اینجا هم try-catch می‌گذاریم که اگر جدول نبود ارور ندهد (هرچند تا آن موقع سینک کرده‌اید)
+        try {
+            $stmt = $this->db->prepare("
+                INSERT INTO settings (setting_key, setting_value) 
+                VALUES (:key, :value) 
+                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
+            ");
 
-        foreach ($settings as $key => $value) {
-            $stmt->execute([
-                ':k' => $key, 
-                ':v' => $value
-            ]);
+            foreach ($data as $key => $value) {
+                // تبدیل آرایه به جیسون برای ذخیره‌سازی (مثلاً tech_icon_map)
+                if (is_array($value)) {
+                    $value = json_encode($value);
+                }
+                
+                $stmt->execute([
+                    ':key' => $key,
+                    ':value' => $value
+                ]);
+            }
+        } catch (\Exception $e) {
+            // اگر جدول نبود، فعلاً کاری نکن (چون کاربر باید اول Sync را بزند)
         }
     }
 }

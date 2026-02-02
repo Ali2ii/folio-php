@@ -10,6 +10,7 @@ use App\Controllers\FrontController;
 use App\Controllers\AdminSettingController;
 use App\Controllers\SeoController;
 use App\Controllers\AnalyticsController;
+use App\Controllers\AdminDatabaseController;
 
 // تنظیم اتولودر (Autoloader)
 spl_autoload_register(function (string $class): void {
@@ -134,6 +135,13 @@ $router->post('/api/analytics', function () {
 
 $router->get('/admin/visitor/{uuid}', function ($params) {
     (new AdminProjectController())->visitorDetails($params);
+}, 'auth');
+$router->get('/admin/database', function () { 
+    (new AdminDatabaseController())->index(); 
+}, 'auth');
+
+$router->post('/admin/database', function () { 
+    (new AdminDatabaseController())->index(); 
 }, 'auth');
 // اجرای روتر
 $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
