@@ -313,5 +313,6 @@ $heroBg = !empty($settings['hero_bg_image']) ? App::image($settings['hero_bg_ima
             });
         });
     </script>
+    <script src="/js/analytics.js" defer></script>
 </body>
 </html>

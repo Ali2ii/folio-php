@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Controllers;
@@ -6,6 +7,7 @@ namespace App\Controllers;
 use App\Models\Project;
 use App\Traits\SecureFileUpload;
 use App\Core\Security;
+use App\Models\Analytics;
 
 class AdminProjectController
 {
@@ -33,7 +35,7 @@ class AdminProjectController
         // >>> منطق ترکیبی اسلاگ (Manual + Automatic) <<<
         // 1. اگر کاربر اسلاگ وارد کرده بود، آن را تمیز کن
         $userSlug = trim($_POST['slug'] ?? '');
-        
+
         if (!empty($userSlug)) {
             $baseSlug = $this->slugify($userSlug);
         } else {
@@ -95,35 +97,80 @@ class AdminProjectController
         header('Location: /admin/projects');
         exit;
     }
-    
+
     // ... (بقیه متدها مثل updateSitemap و slugify بدون تغییر) ...
     // اگر ندارید بگویید تا کامل بفرستم
-    
+
     // این متد را حتما داشته باشید:
-    private function updateSitemap(): void { /* ... کد قبلی ... */ }
-    
+    private function updateSitemap(): void
+    { /* ... کد قبلی ... */
+    }
+
     private function slugify(string $text): string
     {
         $text = strtolower(trim($text));
         $text = preg_replace('/[^a-z0-9-]/', '-', $text);
         return preg_replace('/-+/', '-', $text) ?: '';
     }
-    
+
     // متد index, create, edit, delete, update را هم اگر ندارید بفرستم؟
     // (چون قبلا فرستادم فرض بر این است که دارید)
     // برای اطمینان این‌ها را هم می‌گذارم که ساختار کلاس کامل باشد:
+    public function visitorDetails(array $params): void
+    {
+        $uuid = $params['uuid'] ?? '';
+        if (empty($uuid)) {
+            header('Location: /admin/projects');
+            exit;
+        }
+
+        $aModel = new \App\Models\Analytics();
+        // گرفتن تمام تاریخچه این کاربر
+        $history = $aModel->getVisitorHistory($uuid);
+
+        // اطلاعات کلی کاربر (از اولین رکورد)
+        $visitorInfo = $history[0] ?? [];
+
+        $title = 'Visitor Details';
+        // ویوی جدید که الان می‌سازیم
+        $content = __DIR__ . '/../Views/admin/visitor_details.php';
+        require __DIR__ . '/../Views/layouts/admin.php';
+    }
+
     public function index(): void
     {
-        $model = new Project();
-        $projects = $model->getAll();
-        $title = 'Dashboard';
+        $pModel = new Project();
+        $projects = $pModel->getAll();
+
+        $aModel = new \App\Models\Analytics();
+        $stats = $aModel->getGeneralStats();
+        $chartData = $aModel->getLast7DaysTraffic();
+        $topPages = $aModel->getTopPages();
+
+        // >>> اضافه شده: لیست آخرین کاربران یکتا <<<
+        $recentVisitors = $aModel->getUniqueVisitors(10);
+
+        // داده‌های نمودار
+        $chartLabels = [];
+        $chartValues = [];
+        foreach ($chartData as $row) {
+            $chartLabels[] = date('M d', strtotime($row['date']));
+            $chartValues[] = $row['count'];
+        }
+
+        $title = 'Dashboard & Analytics';
         $content = __DIR__ . '/../Views/admin/dashboard.php';
         require __DIR__ . '/../Views/layouts/admin.php';
     }
     public function create(): void
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') { $this->handleSave(); return; }
-        $project = []; $title = 'New Project'; $content = __DIR__ . '/../Views/admin/form.php';
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->handleSave();
+            return;
+        }
+        $project = [];
+        $title = 'New Project';
+        $content = __DIR__ . '/../Views/admin/form.php';
         require __DIR__ . '/../Views/layouts/admin.php';
     }
     public function edit(array $params): void
@@ -131,21 +178,33 @@ class AdminProjectController
         $id = (int)($params['id'] ?? 0);
         $model = new Project();
         $project = $model->getById($id);
-        if (!$project) { header('Location: /admin/projects'); exit; }
-        $title = 'Edit Project'; $content = __DIR__ . '/../Views/admin/form.php';
+        if (!$project) {
+            header('Location: /admin/projects');
+            exit;
+        }
+        $title = 'Edit Project';
+        $content = __DIR__ . '/../Views/admin/form.php';
         require __DIR__ . '/../Views/layouts/admin.php';
     }
-    public function update(array $params): void { $id = (int)($params['id'] ?? 0); $this->handleSave($id); }
-    public function delete(array $params): void {
-        $id = (int)($params['id'] ?? 0); $model = new Project(); $project = $model->getById($id);
+    public function update(array $params): void
+    {
+        $id = (int)($params['id'] ?? 0);
+        $this->handleSave($id);
+    }
+    public function delete(array $params): void
+    {
+        $id = (int)($params['id'] ?? 0);
+        $model = new Project();
+        $project = $model->getById($id);
         if ($project && $model->delete($id)) {
             if (!empty($project['image_path'])) {
-                 $path = __DIR__ . '/../../public' . $project['image_path'];
-                 if (file_exists($path)) @unlink($path);
+                $path = __DIR__ . '/../../public' . $project['image_path'];
+                if (file_exists($path)) @unlink($path);
             }
             $this->updateSitemap();
             $_SESSION['flash_success'] = 'Deleted.';
         }
-        header('Location: /admin/projects'); exit;
+        header('Location: /admin/projects');
+        exit;
     }
 }
