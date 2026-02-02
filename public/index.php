@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 use App\Core\Router;
@@ -12,7 +11,7 @@ use App\Controllers\SeoController;
 use App\Controllers\AnalyticsController;
 use App\Controllers\AdminDatabaseController;
 
-// تنظیم اتولودر (Autoloader)
+// 1. تنظیم اتولودر
 spl_autoload_register(function (string $class): void {
     $prefix = 'App\\';
     $baseDir = __DIR__ . '/../app/';
@@ -22,7 +21,7 @@ spl_autoload_register(function (string $class): void {
     if (is_file($file)) require $file;
 });
 
-// تنظیمات خطا
+// 2. تنظیمات خطا (Environment)
 $config = [];
 if (file_exists(__DIR__ . '/../config.php')) {
     $config = require __DIR__ . '/../config.php';
@@ -36,10 +35,11 @@ if (($config['APP_ENV'] ?? 'development') === 'production') {
     error_reporting(E_ALL);
 }
 
+// 3. شروع سیستم
 Security::startSecureSession();
 $router = new Router();
 
-// --- روت‌های عمومی ---
+// --- روت‌های عمومی (Public) ---
 $router->get('/', function () {
     $pModel = new \App\Models\Project();
     $sModel = new \App\Models\Setting();
@@ -51,6 +51,12 @@ $router->get('/', function () {
     if (is_file($view)) require $view;
 });
 
+// پروژه تکی
+$router->get('/project/{slug}', function (array $params) {
+    (new FrontController())->show($params);
+});
+
+// سئو
 $router->get('/sitemap.xml', function () {
     (new SeoController())->sitemap();
 });
@@ -58,9 +64,14 @@ $router->get('/robots.txt', function () {
     (new SeoController())->robots();
 });
 
-// --- روت‌های ادمین ---
+// API آنالیتیکس
+$router->post('/api/analytics', function () {
+    (new AnalyticsController())->track();
+});
 
-// لاگین هوشمند
+// --- روت‌های ادمین (Admin) ---
+
+// لاگین (GET)
 $router->get('/admin/login', function () {
     if (!empty($_SESSION['admin_id'])) {
         header('Location: /admin/projects');
@@ -69,73 +80,52 @@ $router->get('/admin/login', function () {
     require __DIR__ . '/../app/Views/auth/login.php';
 });
 
+// لاگین (POST) - >>> اصلاح شده <<<
 $router->post('/admin/login', function () {
-    $controller = new AuthController();
-    $result = $controller->login($_POST);
-    if (!$result['success']) {
-        $_SESSION['flash_error'] = $result['message'];
-        header('Location: /admin/login');
-        return;
-    }
-    header('Location: /admin/projects');
+    // اصلاح: متد login ورودی نمی‌گیرد و خودش ریدایرکت را انجام می‌دهد
+    (new AuthController())->login();
 });
 
+// خروج
 $router->post('/admin/logout', function () {
     (new AuthController())->logout();
     header('Location: /admin/login');
 });
 
-// مدیریت پروژه‌ها
+// داشبورد و مدیریت پروژه‌ها
 $router->get('/admin/projects', function () {
     (new AdminProjectController())->index();
 }, 'auth');
 
-// نمایش فرم ایجاد
+// ایجاد پروژه
 $router->get('/admin/projects/create', function () {
     (new AdminProjectController())->create();
 }, 'auth');
 
-// >>> اصلاح مهم: ثبت فرم ایجاد <<<
-// قبلا این خط /admin/projects بود که باعث ارور 404 میشد
 $router->post('/admin/projects/create', function () {
     (new AdminProjectController())->create();
 }, 'auth');
 
-// ویرایش
-$router->get('/admin/projects/edit/{id}', function ($p) {
-    (new AdminProjectController())->edit($p);
+// ویرایش پروژه
+$router->get('/admin/projects/edit/{id}', function ($params) {
+    (new AdminProjectController())->edit($params);
 }, 'auth');
 
-$router->post('/admin/projects/edit/{id}', function ($p) {
-    (new AdminProjectController())->update($p);
+$router->post('/admin/projects/edit/{id}', function ($params) {
+    (new AdminProjectController())->update($params);
 }, 'auth');
 
-// حذف
-$router->post('/admin/projects/delete/{id}', function ($p) {
-    (new AdminProjectController())->delete($p);
+// حذف پروژه
+$router->post('/admin/projects/delete/{id}', function ($params) {
+    (new AdminProjectController())->delete($params);
 }, 'auth');
 
-// تنظیمات سایت
-$router->get('/admin/settings', function () {
-    (new AdminSettingController())->index();
-}, 'auth');
-
-$router->post('/admin/settings', function () {
-    (new AdminSettingController())->update();
-}, 'auth');
-
-$router->get('/project/{slug}', function (array $params) {
-    (new FrontController())->show($params);
-});
-
-// روت API آنالیتیکس (POST)
-$router->post('/api/analytics', function () {
-    (new AnalyticsController())->track();
-});
-
+// جزئیات بازدیدکننده (آنالیتیکس)
 $router->get('/admin/visitor/{uuid}', function ($params) {
     (new AdminProjectController())->visitorDetails($params);
 }, 'auth');
+
+// مدیریت دیتابیس (Sync)
 $router->get('/admin/database', function () { 
     (new AdminDatabaseController())->index(); 
 }, 'auth');
@@ -143,5 +133,18 @@ $router->get('/admin/database', function () {
 $router->post('/admin/database', function () { 
     (new AdminDatabaseController())->index(); 
 }, 'auth');
-// اجرای روتر
+
+// تنظیمات سایت (GET)
+$router->get('/admin/settings', function () {
+    (new AdminSettingController())->index();
+}, 'auth');
+
+// تنظیمات سایت (POST) - >>> اضافه شده (قبلاً نبود) <<<
+$router->post('/admin/settings', function () {
+    // متد index خودش POST را تشخیص می‌دهد و update را صدا می‌زند
+    (new AdminSettingController())->index();
+}, 'auth');
+
+
+// 4. اجرای روتر
 $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');

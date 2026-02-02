@@ -1,12 +1,14 @@
 <?php
 use App\Core\Security;
 use App\Core\App;
-use App\Models\Setting; // مدل تنظیمات فراخوانی شد
+use App\Models\Setting; 
 
 Security::startSecureSession();
-$csrf = Security::csrfToken();
 
-// دریافت تنظیمات برای فاوآیکون و نام سایت
+// >>> اصلاح شد: استفاده از نام جدید متد <<<
+$csrf = Security::generateCsrfToken();
+
+// دریافت تنظیمات
 $settingsModel = new Setting();
 $settings = $settingsModel->getAll();
 $favicon = $settings['favicon'] ?? '';

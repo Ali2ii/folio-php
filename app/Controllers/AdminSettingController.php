@@ -7,6 +7,9 @@ use App\Models\Setting;
 use App\Core\Security;
 use App\Traits\SecureFileUpload;
 
+// لود دستی Trait برای اطمینان
+require_once __DIR__ . '/../Traits/SecureFileUpload.php';
+
 class AdminSettingController
 {
     use SecureFileUpload;
@@ -14,99 +17,102 @@ class AdminSettingController
     public function index(): void
     {
         $model = new Setting();
-        $settings = $model->getAll();
+        
+        // اگر متد POST بود، همین‌جا update را صدا می‌زنیم
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->update($model);
+            return;
+        }
 
-        $title = 'Site Settings';
+        // نمایش صفحه
+        $settings = $model->getAll();
+        $csrf = Security::generateCsrfToken(); // حالا این متد وجود دارد
+        
+        $title = 'Settings';
         $content = __DIR__ . '/../Views/admin/settings.php';
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    public function update(): void
+    // این متد private است و نباید مستقیم از index.php صدا زده شود
+    private function update(Setting $model): void
     {
         $csrf = $_POST['csrf'] ?? '';
         if (!Security::validateCsrfToken($csrf)) {
-            $_SESSION['flash_error'] = 'Security Token Error.';
+            $_SESSION['flash_error'] = 'Invalid Security Token';
             header('Location: /admin/settings');
             exit;
         }
 
-        $model = new Setting();
-        $currentSettings = $model->getAll();
-        $dataToUpdate = [];
-
-        // 1. فیلدهای متنی
-        $textFields = [
-            'hero_name', 'hero_title', 'hero_bio', 
-            'email', 'social_github', 'social_linkedin', 
-            'location', 'resume_link', 
-            'google_verification', 'site_name',
-            'home_tech_stack', 
-            'stats_number', 'stats_title', 'stats_desc'
-        ];
-
-        foreach ($textFields as $key) {
-            if (isset($_POST[$key])) {
-                $dataToUpdate[$key] = trim($_POST[$key]);
-            }
-        }
-
-        // 2. مدیریت وضعیت کاری (رنگی)
-        $defaults = ['AVAILABLE FOR WORK', 'BUSY / DO NOT DISTURB', 'OPEN TO OFFERS', 'ON VACATION'];
-        $selectedStatus = trim($_POST['hero_status'] ?? 'AVAILABLE FOR WORK');
-        $newCustomStatus = trim($_POST['new_custom_status'] ?? '');
-        $newCustomColor = $_POST['new_custom_color'] ?? 'purple';
-
-        if (!empty($newCustomStatus)) {
-            $selectedStatus = $newCustomStatus;
-            $savedCustoms = json_decode($currentSettings['custom_statuses'] ?? '[]', true);
-            if (!is_array($savedCustoms)) $savedCustoms = [];
-
-            $exists = false;
-            foreach ($savedCustoms as $item) {
-                $text = is_array($item) ? ($item['text'] ?? '') : $item;
-                if ($text === $newCustomStatus) { $exists = true; break; }
-            }
-
-            if (!$exists && !in_array($newCustomStatus, $defaults)) {
-                $savedCustoms[] = ['text' => $newCustomStatus, 'color' => $newCustomColor];
-                $dataToUpdate['custom_statuses'] = json_encode($savedCustoms);
-            }
-        }
-        $dataToUpdate['hero_status'] = $selectedStatus;
-
-        // >>> 3. مدیریت آیکون‌های تکنولوژی (بخش جدید) <<<
+        // پردازش آیکون‌ها
         $iconKeys = $_POST['icon_keys'] ?? [];
         $iconValues = $_POST['icon_values'] ?? [];
         $iconMap = [];
-        
-        // ترکیب کلیدها و مقادیر در یک آرایه
+
         for ($i = 0; $i < count($iconKeys); $i++) {
             $key = trim($iconKeys[$i]);
             $val = trim($iconValues[$i]);
-            if (!empty($key) && !empty($val)) {
+            if (!empty($key)) {
                 $iconMap[$key] = $val;
             }
         }
-        // ذخیره به صورت JSON
-        $dataToUpdate['tech_icon_map'] = json_encode($iconMap);
 
+        $data = [
+            'hero_name' => $_POST['hero_name'] ?? '',
+            'hero_title' => $_POST['hero_title'] ?? '',
+            'hero_bio' => $_POST['hero_bio'] ?? '',
+            'hero_status' => $_POST['hero_status'] ?? '',
+            'home_tech_stack' => $_POST['home_tech_stack'] ?? '',
+            'stats_number' => $_POST['stats_number'] ?? '',
+            'stats_title' => $_POST['stats_title'] ?? '',
+            'stats_desc' => $_POST['stats_desc'] ?? '',
+            'email' => $_POST['email'] ?? '',
+            'location' => $_POST['location'] ?? '',
+            'resume_link' => $_POST['resume_link'] ?? '',
+            'social_github' => $_POST['social_github'] ?? '',
+            'social_linkedin' => $_POST['social_linkedin'] ?? '',
+            'site_name' => $_POST['site_name'] ?? '',
+            'google_verification' => $_POST['google_verification'] ?? '',
+            'tech_icon_map' => json_encode($iconMap),
+        ];
 
-        // 4. آپلود فایل‌ها
-        $files = ['favicon', 'default_og_image', 'hero_bg_image'];
-        foreach ($files as $fileKey) {
-            if (!empty($_FILES[$fileKey]['name'])) {
-                $upload = $this->uploadImage($_FILES[$fileKey]);
+        // مدیریت کاستوم استاتوس
+        if (!empty($_POST['new_custom_status'])) {
+            $existingCustoms = json_decode($model->getAll()['custom_statuses'] ?? '[]', true);
+            if (!is_array($existingCustoms)) $existingCustoms = [];
+            
+            $newStatus = [
+                'text' => strtoupper(trim($_POST['new_custom_status'])),
+                'color' => $_POST['new_custom_color'] ?? 'purple'
+            ];
+            
+            $exists = false;
+            foreach ($existingCustoms as $c) {
+                $cText = is_array($c) ? $c['text'] : $c;
+                if ($cText === $newStatus['text']) $exists = true;
+            }
+            
+            if (!$exists) {
+                $existingCustoms[] = $newStatus;
+                $data['custom_statuses'] = json_encode($existingCustoms);
+                $data['hero_status'] = $newStatus['text'];
+            }
+        }
+
+        // آپلود عکس‌ها
+        $files = ['hero_bg_image', 'favicon', 'default_og_image'];
+        foreach ($files as $field) {
+            if (!empty($_FILES[$field]['name'])) {
+                // >>> اصلاح شد: حذف پارامتر دوم (مسیر) <<<
+                $upload = $this->uploadImage($_FILES[$field]);
                 if ($upload['success']) {
-                    $dataToUpdate[$fileKey] = $upload['path'];
+                    $data[$field] = $upload['path'];
                 }
             }
         }
 
-        if (!empty($dataToUpdate)) {
-            $model->updateBatch($dataToUpdate);
-            $_SESSION['flash_success'] = 'Settings updated successfully.';
-        }
+        $model->updateBatch($data);
 
+        $_SESSION['flash_success'] = 'Settings updated successfully.';
         header('Location: /admin/settings');
         exit;
     }
