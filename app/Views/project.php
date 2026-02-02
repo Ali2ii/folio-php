@@ -186,6 +186,6 @@ $seo = new SeoManager();
     <footer class="mt-20 border-t border-white/5 bg-black py-8 text-center text-xs text-gray-600 font-mono">
         &copy; <?= date('Y') ?> Portfolio Owner. System Operational.
     </footer>
-
+     <script src="/js/analytics.js" defer></script>
 </body>
 </html>

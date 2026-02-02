@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use App\Core\Router;
@@ -8,6 +9,7 @@ use App\Controllers\AdminProjectController;
 use App\Controllers\FrontController;
 use App\Controllers\AdminSettingController;
 use App\Controllers\SeoController;
+use App\Controllers\AnalyticsController;
 
 // تنظیم اتولودر (Autoloader)
 spl_autoload_register(function (string $class): void {
@@ -40,16 +42,20 @@ $router = new Router();
 $router->get('/', function () {
     $pModel = new \App\Models\Project();
     $sModel = new \App\Models\Setting();
-    
+
     $projects = $pModel->getAll();
     $settings = $sModel->getAll();
-    
-    $view = __DIR__ . '/../portfolio.php'; 
+
+    $view = __DIR__ . '/../portfolio.php';
     if (is_file($view)) require $view;
 });
 
-$router->get('/sitemap.xml', function () { (new SeoController())->sitemap(); });
-$router->get('/robots.txt', function () { (new SeoController())->robots(); });
+$router->get('/sitemap.xml', function () {
+    (new SeoController())->sitemap();
+});
+$router->get('/robots.txt', function () {
+    (new SeoController())->robots();
+});
 
 // --- روت‌های ادمین ---
 
@@ -79,46 +85,55 @@ $router->post('/admin/logout', function () {
 });
 
 // مدیریت پروژه‌ها
-$router->get('/admin/projects', function () { 
-    (new AdminProjectController())->index(); 
+$router->get('/admin/projects', function () {
+    (new AdminProjectController())->index();
 }, 'auth');
 
 // نمایش فرم ایجاد
-$router->get('/admin/projects/create', function () { 
-    (new AdminProjectController())->create(); 
+$router->get('/admin/projects/create', function () {
+    (new AdminProjectController())->create();
 }, 'auth');
 
 // >>> اصلاح مهم: ثبت فرم ایجاد <<<
 // قبلا این خط /admin/projects بود که باعث ارور 404 میشد
-$router->post('/admin/projects/create', function () { 
-    (new AdminProjectController())->create(); 
+$router->post('/admin/projects/create', function () {
+    (new AdminProjectController())->create();
 }, 'auth');
 
 // ویرایش
-$router->get('/admin/projects/edit/{id}', function ($p) { 
-    (new AdminProjectController())->edit($p); 
+$router->get('/admin/projects/edit/{id}', function ($p) {
+    (new AdminProjectController())->edit($p);
 }, 'auth');
 
-$router->post('/admin/projects/edit/{id}', function ($p) { 
-    (new AdminProjectController())->update($p); 
+$router->post('/admin/projects/edit/{id}', function ($p) {
+    (new AdminProjectController())->update($p);
 }, 'auth');
 
 // حذف
-$router->post('/admin/projects/delete/{id}', function ($p) { 
-    (new AdminProjectController())->delete($p); 
+$router->post('/admin/projects/delete/{id}', function ($p) {
+    (new AdminProjectController())->delete($p);
 }, 'auth');
 
 // تنظیمات سایت
-$router->get('/admin/settings', function () { 
-    (new AdminSettingController())->index(); 
+$router->get('/admin/settings', function () {
+    (new AdminSettingController())->index();
 }, 'auth');
 
-$router->post('/admin/settings', function () { 
-    (new AdminSettingController())->update(); 
+$router->post('/admin/settings', function () {
+    (new AdminSettingController())->update();
 }, 'auth');
 
 $router->get('/project/{slug}', function (array $params) {
     (new FrontController())->show($params);
 });
+
+// روت API آنالیتیکس (POST)
+$router->post('/api/analytics', function () {
+    (new AnalyticsController())->track();
+});
+
+$router->get('/admin/visitor/{uuid}', function ($params) {
+    (new AdminProjectController())->visitorDetails($params);
+}, 'auth');
 // اجرای روتر
 $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
