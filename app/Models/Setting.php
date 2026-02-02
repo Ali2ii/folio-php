@@ -15,46 +15,64 @@ class Setting
         $this->db = Database::getInstance();
     }
 
-    // دریافت تمام تنظیمات به صورت آرایه (Key => Value)
     public function getAll(): array
     {
         try {
-            // تلاش برای خواندن اطلاعات
-            $stmt = $this->db->query("SELECT setting_key, setting_value FROM settings");
-            $result = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
-            return $result ?: [];
+            // دریافت اولین ردیف تنظیمات
+            $stmt = $this->db->query("SELECT * FROM settings LIMIT 1");
+            return $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
         } catch (\Exception $e) {
-            // >>> نکته مهم: <<<
-            // اگر جدول وجود نداشت (ارور 1146)، به جای متوقف کردن سایت،
-            // یک آرایه خالی برمی‌گردانیم تا صفحه ادمین باز شود و بتوانید Sync کنید.
             return [];
         }
     }
 
-    // ذخیره یا آپدیت تنظیمات
-    public function updateBatch(array $data): void
+    public function update(array $data): bool
     {
-        // اینجا هم try-catch می‌گذاریم که اگر جدول نبود ارور ندهد (هرچند تا آن موقع سینک کرده‌اید)
-        try {
-            $stmt = $this->db->prepare("
-                INSERT INTO settings (setting_key, setting_value) 
-                VALUES (:key, :value) 
-                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
-            ");
+        // لیست فیلدهای مجاز که در دیتابیس وجود دارند
+        $fields = [
+            'hero_name', 'hero_title', 'hero_bio', 'hero_status',
+            'home_tech_stack', 'stats_number', 'stats_title', 'stats_desc',
+            'email', 'location', 'resume_link',
+            'social_github', 'social_linkedin',
+            'site_name', 'google_verification',
+            'tech_icon_map', 'custom_statuses',
+            'hero_bg_image', 'favicon', 'default_og_image'
+        ];
 
-            foreach ($data as $key => $value) {
-                // تبدیل آرایه به جیسون برای ذخیره‌سازی (مثلاً tech_icon_map)
-                if (is_array($value)) {
-                    $value = json_encode($value);
-                }
-                
-                $stmt->execute([
-                    ':key' => $key,
-                    ':value' => $value
-                ]);
+        $setParts = [];
+        $params = [];
+
+        foreach ($fields as $field) {
+            if (array_key_exists($field, $data)) {
+                $setParts[] = "$field = :$field";
+                $params[":$field"] = $data[$field];
             }
+        }
+
+        if (empty($setParts)) return false;
+
+        $sql = "UPDATE settings SET " . implode(', ', $setParts);
+        
+        try {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            
+            // اگر هیچ ردیفی آپدیت نشد (شاید جدول خالی است)، یک ردیف بساز
+            if ($stmt->rowCount() === 0) {
+                $count = $this->db->query("SELECT COUNT(*) FROM settings")->fetchColumn();
+                if ($count == 0) {
+                   // ساخت ردیف اولیه در صورت خالی بودن جدول
+                   $this->db->exec("INSERT INTO settings (site_name) VALUES ('My Portfolio')");
+                   // تلاش مجدد برای آپدیت
+                   $stmt->execute($params);
+                }
+            }
+            return true;
         } catch (\Exception $e) {
-            // اگر جدول نبود، فعلاً کاری نکن (چون کاربر باید اول Sync را بزند)
+            // ثبت خطا در لاگ سرور
+            error_log("Settings Update Error: " . $e->getMessage());
+            // خطا را به کنترلر برمی‌گردانیم تا نمایش دهد
+            throw $e;
         }
     }
 }
