@@ -6,108 +6,134 @@ use PDO;
 class SchemaManager
 {
     private PDO $db;
-    private string $schemaPath;
 
     public function __construct()
     {
         $this->db = Database::getInstance();
-        $this->schemaPath = __DIR__ . '/../../database/schemas/';
     }
 
-    // بررسی وضعیت (گزارش می‌دهد که چه چیزی کم است)
-    public function checkSyncStatus(): array
+    // بررسی سلامت دیتابیس و یافتن مشکلات
+    public function diagnose(): array
     {
-        $report = [];
-        $files = glob($this->schemaPath . '*.php');
+        $issues = [];
+        $schemas = glob(__DIR__ . '/../../database/schemas/*.php');
 
-        foreach ($files as $file) {
+        foreach ($schemas as $file) {
             $schema = require $file;
             $table = $schema['table_name'];
-            $cols = $schema['columns'];
+            $definedCols = $schema['columns'];
 
             // 1. آیا جدول وجود دارد؟
             if (!$this->tableExists($table)) {
-                $report[] = [
-                    'type' => 'missing_table',
+                $issues[] = [
+                    'type' => 'MISSING_TABLE',
                     'table' => $table,
-                    'message' => "Table '$table' does not exist."
+                    'message' => "Table '$table' does not exist.",
+                    'action' => 'create_table'
                 ];
-                continue; // وقتی جدول نیست، ستون‌ها را چک نکن
+                continue;
             }
 
-            // 2. آیا ستون‌ها وجود دارند؟
-            $existingCols = $this->getColumns($table);
-            foreach ($cols as $colName => $definition) {
-                if (!in_array(strtolower($colName), $existingCols)) {
-                    $report[] = [
-                        'type' => 'missing_column',
-                        'table' => $table,
-                        'column' => $colName,
-                        'definition' => $definition,
-                        'message' => "Column '$colName' missing in '$table'."
-                    ];
+            // دریافت ستون‌های فعلی دیتابیس
+            $dbCols = $this->getDbColumns($table);
+            $dbColNames = array_column($dbCols, 'Field');
+
+            // 2. بررسی ستون‌های گمشده (Missing)
+            foreach ($definedCols as $colName => $definition) {
+                // اگر ستون در کد هست ولی در دیتابیس نیست
+                if (!in_array($colName, $dbColNames)) {
+                    
+                    // >>> هوش مصنوعی: تشخیص تغییر نام <<<
+                    // اگر مثلا page_url نیست، ولی url هست، پیشنهاد Rename بده
+                    if ($colName === 'page_url' && in_array('url', $dbColNames)) {
+                        $issues[] = [
+                            'type' => 'RENAME_NEEDED',
+                            'table' => $table,
+                            'col_old' => 'url',
+                            'col_new' => 'page_url',
+                            'def' => $definition,
+                            'message' => "Potential rename detected: 'url' -> 'page_url' (Preserves Data)",
+                            'action' => 'rename_column'
+                        ];
+                    } else {
+                        $issues[] = [
+                            'type' => 'MISSING_COLUMN',
+                            'table' => $table,
+                            'column' => $colName,
+                            'def' => $definition,
+                            'message' => "Column '$colName' is missing.",
+                            'action' => 'add_column'
+                        ];
+                    }
                 }
             }
-        }
 
-        return $report;
-    }
-
-    // اجرای همگام‌سازی (تغییرات را اعمال می‌کند)
-    public function sync(): array
-    {
-        $logs = [];
-        $files = glob($this->schemaPath . '*.php');
-
-        foreach ($files as $file) {
-            $schema = require $file;
-            $table = $schema['table_name'];
-            $cols = $schema['columns'];
-
-            // 1. ساخت جدول اگر نباشد
-            if (!$this->tableExists($table)) {
-                $colDefs = [];
-                foreach ($cols as $name => $def) {
-                    $colDefs[] = "$name $def";
-                }
-                $sql = "CREATE TABLE $table (" . implode(', ', $colDefs) . ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
-                $this->db->exec($sql);
-                $logs[] = "✅ Created table: $table";
-            } 
-            else {
-                // 2. اضافه کردن ستون‌های جدید
-                $existingCols = $this->getColumns($table);
-                foreach ($cols as $colName => $def) {
-                    if (!in_array(strtolower($colName), $existingCols)) {
-                        $sql = "ALTER TABLE $table ADD COLUMN $colName $def";
-                        $this->db->exec($sql);
-                        $logs[] = "✅ Added column '$colName' to '$table'";
+            // 3. بررسی ستون‌های اضافه (Orphan) - فقط هشدار
+            foreach ($dbColNames as $dbCol) {
+                if (!array_key_exists($dbCol, $definedCols) && $dbCol !== 'id') {
+                    // اگر این ستون کاندیدای تغییر نام نباشد، هشدار بده
+                    if (!($dbCol === 'url' && array_key_exists('page_url', $definedCols))) {
+                        $issues[] = [
+                            'type' => 'EXTRA_COLUMN',
+                            'table' => $table,
+                            'column' => $dbCol,
+                            'message' => "Column '$dbCol' exists in DB but not in Schema (Safe to ignore).",
+                            'action' => 'ignore'
+                        ];
                     }
                 }
             }
         }
 
-        if (empty($logs)) {
-            $logs[] = "✨ Database is already up to date.";
-        }
-
-        return $logs;
+        return $issues;
     }
 
-    // توابع کمکی
-    private function tableExists(string $table): bool
+    // اجرای اصلاحات
+    public function fixIssue(array $issue): bool
     {
         try {
-            $result = $this->db->query("SELECT 1 FROM $table LIMIT 1");
-            return $result !== false;
-        } catch (\Exception $e) {
+            if ($issue['action'] === 'create_table') {
+                $this->createTable($issue['table'], (require __DIR__ . "/../../database/schemas/{$issue['table']}.php")['columns']);
+                return true;
+            }
+            
+            if ($issue['action'] === 'add_column') {
+                $sql = "ALTER TABLE {$issue['table']} ADD COLUMN {$issue['column']} {$issue['def']}";
+                $this->db->exec($sql);
+                return true;
+            }
+
+            if ($issue['action'] === 'rename_column') {
+                // انتقال هوشمند داده‌ها
+                // 1. اگر MySQL 8+ باشد: RENAME COLUMN
+                // 2. روش عمومی امن: CHANGE
+                $sql = "ALTER TABLE {$issue['table']} CHANGE {$issue['col_old']} {$issue['col_new']} {$issue['def']}";
+                $this->db->exec($sql);
+                return true;
+            }
+
+            return false;
+        } catch (\Throwable $e) {
             return false;
         }
     }
 
-    private function getColumns(string $table): array
-    {
-        $stmt = $this->db->query("DESCRIBE $table");
-        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    // توابع کمکی
+    private function tableExists($table) {
+        return count($this->db->query("SHOW TABLES LIKE '$table'")->fetchAll()) > 0;
+    }
+    
+    private function getDbColumns($table) {
+        return $this->db->query("SHOW COLUMNS FROM $table")->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    // متد createTable را از کد قبلی خود نگه دارید یا دوباره بنویسید
+    private function createTable($table, $columns) {
+        $colsSql = [];
+        foreach ($columns as $name => $def) {
+            $colsSql[] = "$name $def";
+        }
+        $sql = "CREATE TABLE IF NOT EXISTS $table (" . implode(", ", $colsSql) . ")";
+        $this->db->exec($sql);
     }
 }

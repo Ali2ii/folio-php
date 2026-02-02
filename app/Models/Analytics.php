@@ -57,9 +57,10 @@ class Analytics
     
     // بقیه متدها مثل getTopPages و غیره بدون تغییر می‌مانند...
     // فقط دقت کنید در getTopPages از page_url استفاده کنید
-    public function getTopPages(): array {
+ public function getTopPages(): array {
+        // حذف 'as url' تا نام کلید در آرایه همان 'page_url' باشد
         return $this->db->query("
-            SELECT page_url as url, COUNT(*) as visit_count 
+            SELECT page_url, COUNT(*) as visit_count 
             FROM analytics 
             GROUP BY page_url 
             ORDER BY visit_count DESC 

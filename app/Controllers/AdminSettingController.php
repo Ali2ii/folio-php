@@ -7,7 +7,6 @@ use App\Models\Setting;
 use App\Core\Security;
 use App\Traits\SecureFileUpload;
 
-// لود دستی Trait برای اطمینان
 require_once __DIR__ . '/../Traits/SecureFileUpload.php';
 
 class AdminSettingController
@@ -18,22 +17,19 @@ class AdminSettingController
     {
         $model = new Setting();
         
-        // اگر متد POST بود، همین‌جا update را صدا می‌زنیم
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->update($model);
             return;
         }
 
-        // نمایش صفحه
         $settings = $model->getAll();
-        $csrf = Security::generateCsrfToken(); // حالا این متد وجود دارد
+        $csrf = Security::generateCsrfToken();
         
         $title = 'Settings';
         $content = __DIR__ . '/../Views/admin/settings.php';
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    // این متد private است و نباید مستقیم از index.php صدا زده شود
     private function update(Setting $model): void
     {
         $csrf = $_POST['csrf'] ?? '';
@@ -43,19 +39,7 @@ class AdminSettingController
             exit;
         }
 
-        // پردازش آیکون‌ها
-        $iconKeys = $_POST['icon_keys'] ?? [];
-        $iconValues = $_POST['icon_values'] ?? [];
-        $iconMap = [];
-
-        for ($i = 0; $i < count($iconKeys); $i++) {
-            $key = trim($iconKeys[$i]);
-            $val = trim($iconValues[$i]);
-            if (!empty($key)) {
-                $iconMap[$key] = $val;
-            }
-        }
-
+        // 1. جمع‌آوری داده‌های متنی
         $data = [
             'hero_name' => $_POST['hero_name'] ?? '',
             'hero_title' => $_POST['hero_title'] ?? '',
@@ -72,12 +56,25 @@ class AdminSettingController
             'social_linkedin' => $_POST['social_linkedin'] ?? '',
             'site_name' => $_POST['site_name'] ?? '',
             'google_verification' => $_POST['google_verification'] ?? '',
-            'tech_icon_map' => json_encode($iconMap),
         ];
 
-        // مدیریت کاستوم استاتوس
+        // پردازش آیکون‌ها
+        $iconKeys = $_POST['icon_keys'] ?? [];
+        $iconValues = $_POST['icon_values'] ?? [];
+        $iconMap = [];
+        for ($i = 0; $i < count($iconKeys); $i++) {
+            $key = trim($iconKeys[$i]);
+            $val = trim($iconValues[$i]);
+            if (!empty($key)) {
+                $iconMap[$key] = $val;
+            }
+        }
+        $data['tech_icon_map'] = json_encode($iconMap);
+
+        // پردازش وضعیت‌های سفارشی
         if (!empty($_POST['new_custom_status'])) {
-            $existingCustoms = json_decode($model->getAll()['custom_statuses'] ?? '[]', true);
+            $currentSettings = $model->getAll();
+            $existingCustoms = json_decode($currentSettings['custom_statuses'] ?? '[]', true);
             if (!is_array($existingCustoms)) $existingCustoms = [];
             
             $newStatus = [
@@ -85,6 +82,7 @@ class AdminSettingController
                 'color' => $_POST['new_custom_color'] ?? 'purple'
             ];
             
+            // جلوگیری از تکراری بودن
             $exists = false;
             foreach ($existingCustoms as $c) {
                 $cText = is_array($c) ? $c['text'] : $c;
@@ -98,21 +96,39 @@ class AdminSettingController
             }
         }
 
-        // آپلود عکس‌ها
+        // 2. پردازش آپلود فایل (با نمایش خطا)
         $files = ['hero_bg_image', 'favicon', 'default_og_image'];
+        $uploadErrors = [];
+
         foreach ($files as $field) {
             if (!empty($_FILES[$field]['name'])) {
-                // >>> اصلاح شد: حذف پارامتر دوم (مسیر) <<<
                 $upload = $this->uploadImage($_FILES[$field]);
                 if ($upload['success']) {
                     $data[$field] = $upload['path'];
+                } else {
+                    $uploadErrors[] = "Upload failed for $field: " . $upload['message'];
                 }
             }
         }
 
-        $model->updateBatch($data);
+        // اگر خطای آپلود داشتیم، متوقف شو و ارور بده
+        if (!empty($uploadErrors)) {
+            $_SESSION['flash_error'] = implode('<br>', $uploadErrors);
+            header('Location: /admin/settings');
+            exit;
+        }
 
-        $_SESSION['flash_success'] = 'Settings updated successfully.';
+        // 3. ذخیره در دیتابیس
+        try {
+            if ($model->update($data)) {
+                $_SESSION['flash_success'] = 'Settings updated successfully.';
+            } else {
+                $_SESSION['flash_error'] = 'Database update failed (No changes made or unknown error).';
+            }
+        } catch (\Exception $e) {
+            $_SESSION['flash_error'] = 'Database Error: ' . $e->getMessage();
+        }
+
         header('Location: /admin/settings');
         exit;
     }

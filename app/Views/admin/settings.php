@@ -26,7 +26,19 @@ $currentStatus = $settings['hero_status'] ?? 'AVAILABLE FOR WORK';
 $iconMap = json_decode($settings['tech_icon_map'] ?? '[]', true);
 if (!is_array($iconMap)) $iconMap = []; 
 ?>
+<?php if (!empty($message)): ?>
+        <div class="p-4 mb-6 bg-green-500/10 border border-green-500/30 text-green-400 rounded-xl flex items-center gap-2">
+            <i class="ph ph-check-circle text-xl"></i>
+            <?= $message ?>
+        </div>
+    <?php endif; ?>
 
+    <?php if (!empty($error)): ?>
+        <div class="p-4 mb-6 bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl flex items-center gap-2 animate-pulse">
+            <i class="ph ph-warning-circle text-xl"></i>
+            <span><?= $error ?></span>
+        </div>
+    <?php endif; ?>
 <div class="max-w-4xl mx-auto">
     <div class="flex items-center justify-between mb-8">
         <div>
