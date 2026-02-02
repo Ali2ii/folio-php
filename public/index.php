@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Core\Router;
 use App\Core\Security;
+use App\Core\Env;
 use App\Controllers\AuthController;
 use App\Controllers\AdminProjectController;
 use App\Controllers\FrontController;
@@ -11,7 +12,6 @@ use App\Controllers\SeoController;
 use App\Controllers\AnalyticsController;
 use App\Controllers\AdminDatabaseController;
 
-// 1. تنظیم اتولودر
 spl_autoload_register(function (string $class): void {
     $prefix = 'App\\';
     $baseDir = __DIR__ . '/../app/';
@@ -21,21 +21,22 @@ spl_autoload_register(function (string $class): void {
     if (is_file($file)) require $file;
 });
 
-// 2. تنظیمات خطا (Environment)
-$config = [];
-if (file_exists(__DIR__ . '/../config.php')) {
-    $config = require __DIR__ . '/../config.php';
-}
+// 2. لود کردن متغیرهای محیطی
+Env::load(__DIR__ . '/../.env');
 
-if (($config['APP_ENV'] ?? 'development') === 'production') {
-    ini_set('display_errors', '0');
-    error_reporting(0);
-} else {
+// >>> 3. اعمال هدرهای امنیتی (جدید) <<<
+Security::setGlobalHeaders();
+
+// 4. تنظیمات خطا
+if (($_ENV['APP_ENV'] ?? 'production') === 'development') {
     ini_set('display_errors', '1');
     error_reporting(E_ALL);
+} else {
+    ini_set('display_errors', '0');
+    error_reporting(0);
 }
 
-// 3. شروع سیستم
+// 4. شروع سیستم
 Security::startSecureSession();
 $router = new Router();
 
@@ -155,6 +156,17 @@ $router->get('/admin/settings', function () {
 $router->post('/admin/settings', function () {
     (new AdminSettingController())->index();
 }, 'auth');
+
+$router->get('/', function () {
+    $pModel = new \App\Models\Project();
+    $sModel = new \App\Models\Setting();
+
+    $projects = $pModel->getAll();
+    $settings = $sModel->getAll();
+
+    $view = __DIR__ . '/../portfolio.php';
+    if (is_file($view)) require $view;
+});
 
 
 // 4. اجرای روتر

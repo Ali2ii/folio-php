@@ -1,50 +1,84 @@
 <?php
-declare(strict_types=1);
-
 namespace App\Core;
 
 class Security
 {
-    // شروع امن سشن
+    /**
+     * شروع نشست امن با تنظیمات سخت‌گیرانه
+     */
     public static function startSecureSession(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
-            // تنظیمات امنیتی کوکی
+            // جلوگیری از دسترسی جاوااسکریپت به کوکی (ضد XSS)
             ini_set('session.cookie_httponly', '1');
-            ini_set('session.use_only_cookies', '1');
-            // در لوکال‌هاست این خط ممکن است باعث مشکل شود، پس فعلا کامنت است
-            // ini_set('session.cookie_secure', '1'); 
             
+            // جلوگیری از استفاده از ID سشن در URL
+            ini_set('session.use_only_cookies', '1');
+            
+            // جلوگیری از ارسال کوکی در درخواست‌های کراس-سایت (ضد CSRF)
+            ini_set('session.cookie_samesite', 'Strict');
+
+            // اگر روی HTTPS هستید، کوکی را فقط روی HTTPS بفرست (Secure)
+            if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
+                ini_set('session.cookie_secure', '1');
+            }
+
             session_start();
         }
     }
 
-    // تولید توکن CSRF
+    /**
+     * اعمال هدرهای امنیتی HTTP (این بخش جدید است)
+     */
+    public static function setGlobalHeaders(): void
+    {
+        // 1. جلوگیری از نمایش سایت داخل Iframe (ضد Clickjacking)
+        header("X-Frame-Options: DENY");
+
+        // 2. جلوگیری از حدس زدن نوع فایل توسط مرورگر (ضد آپلود فایل مخفی)
+        header("X-Content-Type-Options: nosniff");
+
+        // 3. فعال‌سازی فیلتر XSS در مرورگرهای قدیمی
+        header("X-XSS-Protection: 1; mode=block");
+
+        // 4. کنترل اطلاعات ارسالی به سایت‌های دیگر (Referrer)
+        header("Referrer-Policy: strict-origin-when-cross-origin");
+
+        // 5. اگر روی HTTPS هستید، HSTS را فعال کن (اجبار به استفاده از HTTPS)
+        if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
+            header("Strict-Transport-Security: max-age=31536000; includeSubDomains");
+        }
+        
+        // 6. بستن دسترسی به ویژگی‌های حساس مرورگر
+        header("Permissions-Policy: geolocation=(), camera=(), microphone=()");
+    }
+
+    /**
+     * تولید توکن CSRF
+     */
     public static function generateCsrfToken(): string
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            self::startSecureSession();
-        }
         if (empty($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
         return $_SESSION['csrf_token'];
     }
 
-    // اعتبارسنجی توکن
+    /**
+     * اعتبارسنجی توکن CSRF
+     */
     public static function validateCsrfToken(?string $token): bool
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            self::startSecureSession();
-        }
         if (empty($token) || empty($_SESSION['csrf_token'])) {
             return false;
         }
         return hash_equals($_SESSION['csrf_token'], $token);
     }
 
-    // ایمن‌سازی خروجی (XSS)
-    public static function e(?string $string): string
+    /**
+     * ایمن‌سازی خروجی‌ها (ضد XSS)
+     */
+    public static function e($string): string
     {
         return htmlspecialchars((string)$string, ENT_QUOTES, 'UTF-8');
     }
