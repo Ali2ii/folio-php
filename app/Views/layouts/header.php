@@ -1,6 +1,6 @@
 <?php
 use App\Core\Security;
-$csrf = Security::csrfToken();
+$csrf = Security::generateCsrfToken();
 ?><!doctype html>
 <html lang="en">
 <head>

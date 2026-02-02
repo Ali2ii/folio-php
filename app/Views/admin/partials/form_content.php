@@ -1,6 +1,6 @@
 <?php
 use App\Core\Security;
-$csrf = Security::csrfToken();
+$csrf = Security::generateCsrfToken();
 $isEdit = isset($project) && is_array($project);
 $action = $isEdit ? '/admin/projects/edit/' . (int)$project['id'] : '/admin/projects';
 $title = $isEdit ? 'Edit Project' : 'New Project';
