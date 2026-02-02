@@ -7,21 +7,23 @@ use App\Models\Project;
 
 class FrontController
 {
+    // پارامتر ورودی حالا شامل ['slug' => '...'] است
     public function show(array $params): void
     {
-        $id = (int)($params['id'] ?? 0);
+        // دریافت اسلاگ از آدرس
+        $slug = $params['slug'] ?? ''; 
+        
         $model = new Project();
         
-        // استفاده از متد getById که در مدل آپدیت شده وجود دارد
-        $project = $model->getById($id);
+        // >>> استفاده از متد جدید getBySlug <<<
+        $project = $model->getBySlug($slug);
 
         if (!$project) {
             http_response_code(404);
-            require __DIR__ . '/../Views/public/404.php'; // یا هر فایل 404 که دارید
+            require __DIR__ . '/../Views/errors/404.php';
             return;
         }
 
-        // نمایش فایل ویو پروژه
         require __DIR__ . '/../Views/project.php';
     }
 }

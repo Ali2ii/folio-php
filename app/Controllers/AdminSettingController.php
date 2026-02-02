@@ -5,11 +5,11 @@ namespace App\Controllers;
 
 use App\Models\Setting;
 use App\Core\Security;
-use App\Traits\SecureFileUpload; // استفاده از سیستم آپلود امن
+use App\Traits\SecureFileUpload;
 
 class AdminSettingController
 {
-    use SecureFileUpload; // فعال‌سازی قابلیت آپلود
+    use SecureFileUpload;
 
     public function index(): void
     {
@@ -34,12 +34,14 @@ class AdminSettingController
         $currentSettings = $model->getAll();
         $dataToUpdate = [];
 
-        // 1. لیست فیلدهای متنی مجاز
+        // 1. فیلدهای متنی
         $textFields = [
             'hero_name', 'hero_title', 'hero_bio', 
             'email', 'social_github', 'social_linkedin', 
             'location', 'resume_link', 
-            'google_verification', 'site_name' // فیلدهای جدید
+            'google_verification', 'site_name',
+            'home_tech_stack', 
+            'stats_number', 'stats_title', 'stats_desc'
         ];
 
         foreach ($textFields as $key) {
@@ -48,34 +50,58 @@ class AdminSettingController
             }
         }
 
-        // 2. مدیریت آپلود Favicon
-        if (!empty($_FILES['favicon']['name'])) {
-            $upload = $this->uploadImage($_FILES['favicon']);
-            if ($upload['success']) {
-                // حذف فایل قبلی
-                if (!empty($currentSettings['favicon']) && file_exists(__DIR__ . '/../../public' . $currentSettings['favicon'])) {
-                    @unlink(__DIR__ . '/../../public' . $currentSettings['favicon']);
+        // 2. مدیریت وضعیت کاری (رنگی)
+        $defaults = ['AVAILABLE FOR WORK', 'BUSY / DO NOT DISTURB', 'OPEN TO OFFERS', 'ON VACATION'];
+        $selectedStatus = trim($_POST['hero_status'] ?? 'AVAILABLE FOR WORK');
+        $newCustomStatus = trim($_POST['new_custom_status'] ?? '');
+        $newCustomColor = $_POST['new_custom_color'] ?? 'purple';
+
+        if (!empty($newCustomStatus)) {
+            $selectedStatus = $newCustomStatus;
+            $savedCustoms = json_decode($currentSettings['custom_statuses'] ?? '[]', true);
+            if (!is_array($savedCustoms)) $savedCustoms = [];
+
+            $exists = false;
+            foreach ($savedCustoms as $item) {
+                $text = is_array($item) ? ($item['text'] ?? '') : $item;
+                if ($text === $newCustomStatus) { $exists = true; break; }
+            }
+
+            if (!$exists && !in_array($newCustomStatus, $defaults)) {
+                $savedCustoms[] = ['text' => $newCustomStatus, 'color' => $newCustomColor];
+                $dataToUpdate['custom_statuses'] = json_encode($savedCustoms);
+            }
+        }
+        $dataToUpdate['hero_status'] = $selectedStatus;
+
+        // >>> 3. مدیریت آیکون‌های تکنولوژی (بخش جدید) <<<
+        $iconKeys = $_POST['icon_keys'] ?? [];
+        $iconValues = $_POST['icon_values'] ?? [];
+        $iconMap = [];
+        
+        // ترکیب کلیدها و مقادیر در یک آرایه
+        for ($i = 0; $i < count($iconKeys); $i++) {
+            $key = trim($iconKeys[$i]);
+            $val = trim($iconValues[$i]);
+            if (!empty($key) && !empty($val)) {
+                $iconMap[$key] = $val;
+            }
+        }
+        // ذخیره به صورت JSON
+        $dataToUpdate['tech_icon_map'] = json_encode($iconMap);
+
+
+        // 4. آپلود فایل‌ها
+        $files = ['favicon', 'default_og_image', 'hero_bg_image'];
+        foreach ($files as $fileKey) {
+            if (!empty($_FILES[$fileKey]['name'])) {
+                $upload = $this->uploadImage($_FILES[$fileKey]);
+                if ($upload['success']) {
+                    $dataToUpdate[$fileKey] = $upload['path'];
                 }
-                $dataToUpdate['favicon'] = $upload['path'];
-            } else {
-                $_SESSION['flash_error'] = 'Favicon Error: ' . $upload['message'];
             }
         }
 
-        // 3. مدیریت آپلود تصویر سئو (Default OG Image)
-        if (!empty($_FILES['default_og_image']['name'])) {
-            $upload = $this->uploadImage($_FILES['default_og_image']);
-            if ($upload['success']) {
-                if (!empty($currentSettings['default_og_image']) && file_exists(__DIR__ . '/../../public' . $currentSettings['default_og_image'])) {
-                    @unlink(__DIR__ . '/../../public' . $currentSettings['default_og_image']);
-                }
-                $dataToUpdate['default_og_image'] = $upload['path'];
-            } else {
-                $_SESSION['flash_error'] = 'SEO Image Error: ' . $upload['message'];
-            }
-        }
-
-        // ذخیره تغییرات
         if (!empty($dataToUpdate)) {
             $model->updateBatch($dataToUpdate);
             $_SESSION['flash_success'] = 'Settings updated successfully.';

@@ -15,15 +15,12 @@ class Project
         $this->db = Database::getInstance();
     }
 
-    // دریافت همه پروژه‌ها
     public function getAll(): array
     {
-        // مرتب‌سازی بر اساس جدیدترین
         $stmt = $this->db->query("SELECT * FROM projects ORDER BY created_at DESC");
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // دریافت یک پروژه خاص
     public function getById(int $id): ?array
     {
         $stmt = $this->db->prepare("SELECT * FROM projects WHERE id = :id");
@@ -32,56 +29,52 @@ class Project
         return $result ?: null;
     }
 
-    // ایجاد پروژه جدید
+    // >>> متد جدید: پیدا کردن با اسلاگ <<<
+    public function getBySlug(string $slug): ?array
+    {
+        $stmt = $this->db->prepare("SELECT * FROM projects WHERE slug = :slug LIMIT 1");
+        $stmt->execute([':slug' => $slug]);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $result ?: null;
+    }
+
+    // >>> متد جدید: چک کردن تکراری بودن اسلاگ <<<
+    public function isSlugTaken(string $slug, ?int $excludeId = null): bool
+    {
+        $sql = "SELECT COUNT(*) FROM projects WHERE slug = :slug";
+        if ($excludeId) {
+            $sql .= " AND id != :excludeId";
+        }
+        $stmt = $this->db->prepare($sql);
+        $params = [':slug' => $slug];
+        if ($excludeId) $params[':excludeId'] = $excludeId;
+        
+        $stmt->execute($params);
+        return $stmt->fetchColumn() > 0;
+    }
+
     public function create(array $data): bool
     {
-        // ساخت دینامیک کوئری برای Insert
         $keys = array_keys($data);
         $fields = implode(', ', $keys);
         $placeholders = ':' . implode(', :', $keys);
-
-        $sql = "INSERT INTO projects ($fields) VALUES ($placeholders)";
-        $stmt = $this->db->prepare($sql);
-
-        // بایند کردن مقادیر
-        foreach ($data as $key => $value) {
-            $stmt->bindValue(":$key", $value);
-        }
-
+        $stmt = $this->db->prepare("INSERT INTO projects ($fields) VALUES ($placeholders)");
+        foreach ($data as $key => $value) $stmt->bindValue(":$key", $value);
         return $stmt->execute();
     }
 
-    // >>> بخش مهم: آپدیت هوشمند <<<
     public function update(int $id, array $data): bool
     {
-        // اگر آرایه خالی بود، کاری نکن
-        if (empty($data)) {
-            return true;
-        }
-
-        // ساخت دینامیک کوئری Update بر اساس کلیدهای موجود در $data
-        // اگر image_path در $data نباشد (یعنی عکس آپلود نشده)، این فیلد اصلا در کوئری نمی‌آید
-        // و مقدار قبلی در دیتابیس دست‌نخورده باقی می‌ماند.
+        if (empty($data)) return true;
         $setParts = [];
-        foreach ($data as $key => $value) {
-            $setParts[] = "$key = :$key";
-        }
-        
-        $setString = implode(', ', $setParts);
-        $sql = "UPDATE projects SET $setString WHERE id = :id";
-        
+        foreach ($data as $key => $value) $setParts[] = "$key = :$key";
+        $sql = "UPDATE projects SET " . implode(', ', $setParts) . " WHERE id = :id";
         $stmt = $this->db->prepare($sql);
-        
-        // بایند کردن پارامترها
         $stmt->bindValue(':id', $id);
-        foreach ($data as $key => $value) {
-            $stmt->bindValue(":$key", $value);
-        }
-
+        foreach ($data as $key => $value) $stmt->bindValue(":$key", $value);
         return $stmt->execute();
     }
 
-    // حذف پروژه
     public function delete(int $id): bool
     {
         $stmt = $this->db->prepare("DELETE FROM projects WHERE id = :id");

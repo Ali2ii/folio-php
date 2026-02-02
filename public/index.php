@@ -48,10 +48,6 @@ $router->get('/', function () {
     if (is_file($view)) require $view;
 });
 
-$router->get('/project/{id}', function (array $params) {
-    (new FrontController())->show($params);
-});
-
 $router->get('/sitemap.xml', function () { (new SeoController())->sitemap(); });
 $router->get('/robots.txt', function () { (new SeoController())->robots(); });
 
@@ -121,5 +117,8 @@ $router->post('/admin/settings', function () {
     (new AdminSettingController())->update(); 
 }, 'auth');
 
+$router->get('/project/{slug}', function (array $params) {
+    (new FrontController())->show($params);
+});
 // اجرای روتر
 $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
