@@ -21,13 +21,16 @@ $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
 
 // --- 1. پردازش Tech Stack و آیکون‌ها ---
 $homeStack = [];
+// بررسی می‌کنیم آیا در تنظیمات چیزی ذخیره شده است؟
 if (!empty($settings['home_tech_stack'])) {
+    // اگر بود، آن را از حالت متن (CSV) به آرایه تبدیل کن
     $homeStack = array_map('trim', explode(',', $settings['home_tech_stack']));
 } else {
+    // اگر نبود، این پیش‌فرض‌ها را نمایش بده
     $homeStack = ['Python', 'FastAPI', 'Flutter', 'AI / DL', 'Linux', 'Docker', 'PostgreSQL'];
 }
 
-// لیست آیکون‌ها را از تنظیمات می‌خوانیم
+// لیست آیکون‌ها را از تنظیمات می‌خوانیم (JSON)
 $iconMap = json_decode($settings['tech_icon_map'] ?? '[]', true);
 if (empty($iconMap)) {
     // آیکون‌های پیش‌فرض
@@ -46,7 +49,6 @@ $savedCustoms = json_decode($settings['custom_statuses'] ?? '[]', true);
 $customColorKey = 'purple'; // پیش‌فرض کاستوم
 if (is_array($savedCustoms)) {
     foreach ($savedCustoms as $item) {
-        // پشتیبانی از ساختار قدیمی و جدید
         $itemText = is_array($item) ? ($item['text'] ?? '') : $item;
         if ($itemText === $statusText) {
             $customColorKey = is_array($item) ? ($item['color'] ?? 'purple') : 'purple';
@@ -61,7 +63,7 @@ $statusColor = match($statusText) {
     'BUSY / DO NOT DISTURB' => 'text-red-400',
     'OPEN TO OFFERS' => 'text-yellow-400',
     'ON VACATION' => 'text-blue-400',
-    default => match($customColorKey) { // رنگ‌های کاستوم
+    default => match($customColorKey) { 
         'pink' => 'text-pink-400',
         'cyan' => 'text-cyan-400',
         'orange' => 'text-orange-400',
@@ -183,9 +185,10 @@ $heroBg = !empty($settings['hero_bg_image']) ? App::image($settings['hero_bg_ima
                 
                 <div class="flex flex-wrap gap-2 content-start">
                     <?php foreach ($homeStack as $tech): 
-                        // Icon Mapping Logic
-                        $iconClass = 'ph-check-circle'; // Default icon
+                        // منطق پیدا کردن آیکون مناسب
+                        $iconClass = 'ph-check-circle'; // آیکون پیش‌فرض
                         foreach ($iconMap as $keyword => $cls) {
+                            // جستجوی کلمه کلیدی در نام تکنولوژی (مثلاً جستجوی 'python' در 'Advanced Python')
                             if (stripos($tech, $keyword) !== false) {
                                 $iconClass = $cls;
                                 break;
@@ -245,13 +248,8 @@ $heroBg = !empty($settings['hero_bg_image']) ? App::image($settings['hero_bg_ima
             if (!empty($project['tech_stack'])) {
                  $stack = array_map('trim', explode(',', $project['tech_stack']));
             }
-            
-            // >>> FIX 1: Check both possible image column names <<<
             $rawImg = !empty($project['image_path']) ? $project['image_path'] : ($project['image'] ?? '');
             $img = !empty($rawImg) ? App::image($rawImg) : '';
-
-            // >>> FIX 2: Generate Link using Slug <<<
-            // Default to ID if slug is missing (fallback)
             $projectLink = '/project/' . ($project['slug'] ?: $project['id']);
         ?>
         <a href="<?= $e($projectLink) ?>" class="bento-card col-span-1 md:col-span-2 p-6 group relative overflow-hidden flex flex-col justify-between min-h-[240px]">

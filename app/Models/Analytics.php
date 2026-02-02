@@ -98,14 +98,14 @@ class Analytics
         $sql = "SELECT DATE(created_at) as date, COUNT(*) as count 
                 FROM analytics WHERE created_at >= DATE(NOW()) - INTERVAL 7 DAY 
                 GROUP BY DATE(created_at) ORDER BY date ASC";
-        return $this->db->query($sql)->fetchAll(\PDO::FETCH_ASSOC);
+        return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
     
     // صفحات پربازدید
     public function getTopPages(int $limit = 5): array { /* همان کد قبلی ... */
         $sql = "SELECT page_url, COUNT(*) as visits, AVG(duration) as avg_time 
                 FROM analytics GROUP BY page_url ORDER BY visits DESC LIMIT $limit";
-        return $this->db->query($sql)->fetchAll(\PDO::FETCH_ASSOC);
+        return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     // >>> تشخیص ربات پیشرفته <<<

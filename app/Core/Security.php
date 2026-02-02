@@ -3,53 +3,49 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-final class Security
+class Security
 {
+    // شروع امن سشن
     public static function startSecureSession(): void
     {
         if (session_status() === PHP_SESSION_NONE) {
+            // تنظیمات امنیتی کوکی
+            ini_set('session.cookie_httponly', '1');
+            ini_set('session.use_only_cookies', '1');
+            // در لوکال‌هاست این خط ممکن است باعث مشکل شود، پس فعلا کامنت است
+            // ini_set('session.cookie_secure', '1'); 
             
-            // تشخیص اینکه آیا روی HTTPS هستیم یا نه
-            $https = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on';
-            
-            // تشخیص اینکه آیا روی لوکال هاست هستیم (برای توسعه)
-            $host = $_SERVER['HTTP_HOST'] ?? '';
-            $isLocal = str_contains($host, 'localhost') || str_contains($host, '127.0.0.1');
-
-            // اگر روی لوکال بودیم، کوکی Secure اجباری نیست
-            // اما اگر روی هاست واقعی بودیم، حتما باید Secure باشد
-            $secureCookie = $https || !$isLocal;
-
-            session_set_cookie_params([
-                'lifetime' => 0,
-                'path' => '/',
-                'domain' => '', 
-                'secure' => $secureCookie, // تنظیم هوشمند
-                'httponly' => true,
-                'samesite' => 'Lax'
-            ]);
             session_start();
         }
     }
 
-    public static function csrfToken(): string
+    // تولید توکن CSRF
+    public static function generateCsrfToken(): string
     {
+        if (session_status() === PHP_SESSION_NONE) {
+            self::startSecureSession();
+        }
         if (empty($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
         return $_SESSION['csrf_token'];
     }
 
+    // اعتبارسنجی توکن
     public static function validateCsrfToken(?string $token): bool
     {
+        if (session_status() === PHP_SESSION_NONE) {
+            self::startSecureSession();
+        }
         if (empty($token) || empty($_SESSION['csrf_token'])) {
             return false;
         }
         return hash_equals($_SESSION['csrf_token'], $token);
     }
 
-    public static function e($value): string
+    // ایمن‌سازی خروجی (XSS)
+    public static function e(?string $string): string
     {
-        return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return htmlspecialchars((string)$string, ENT_QUOTES, 'UTF-8');
     }
 }
