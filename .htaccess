@@ -1,12 +1,6 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
-
-    # جلوگیری از لیست شدن فایل‌ها
-    Options -Indexes
-
-    # ریدایرکت هوشمند به پوشه public
-    # این دستور می‌گوید: اگر درخواست به public نرفته، آن را به public بفرست
-    RewriteCond %{REQUEST_URI} !^/public/
-    RewriteRule ^(.*)$ public/$1 [L]
     
+    # اگر درخواست به پوشه public نیست، آن را به public بفرست
+    RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>

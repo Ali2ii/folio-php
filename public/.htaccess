@@ -1,10 +1,12 @@
-RewriteEngine On
-RewriteBase /
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
 
-# اگر فایل یا پوشه واقعی است، آن را باز کن (مهم برای عکس‌ها)
-RewriteCond %{REQUEST_FILENAME} -f [OR]
-RewriteCond %{REQUEST_FILENAME} -d
-RewriteRule ^ - [L]
+    # اگر فایل یا پوشه واقعی نیست (مثل عکس و css)، همه چیز را بفرست به index.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php [QSA,L]
+</IfModule>
 
-# بقیه درخواست‌ها را به index.php بفرست
-RewriteRule ^ index.php [L]
+# جلوگیری از لیست شدن فایل‌ها و اجرای کدهای مخرب در اینجا
+Options -Indexes
