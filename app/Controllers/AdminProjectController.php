@@ -37,8 +37,8 @@ class AdminProjectController
             // صفحات پربازدید
             $topPages = $aModel->getTopPages();
             
-            // بازدیدکنندگان اخیر (جدول جدید)
-            $recentVisitors = $aModel->getUniqueVisitors(10);
+            // بازدیدکنندگان اخیر (جدول جدید - فقط ۵ نفر آخر)
+            $recentVisitors = $aModel->getUniqueVisitors(5);
 
             // آماده‌سازی داده برای نمودار Chart.js
             $chartLabels = [];
@@ -69,6 +69,18 @@ class AdminProjectController
             echo "</div>";
             die();
         }
+    }
+
+    // 1.1 صفحه تمام بازدیدکنندگان
+    public function allVisitors(): void
+    {
+        $aModel = new Analytics();
+        $visitors = $aModel->getAllVisitors();
+
+        $title = 'All Visitors';
+        $content = __DIR__ . '/../Views/admin/visitors.php';
+
+        require __DIR__ . '/../Views/layouts/admin.php';
     }
 
     // 2. مشاهده جزئیات یک بازدیدکننده خاص
