@@ -1,24 +1,49 @@
-[2026-02-02 22:25:55] [CRITICAL] Exception: این یک خطای آزمایشی برای تست سیستم لاگ است! in /home/aliasghar2/Documents/php_pro/public/index.php:59
-Stack Trace: #0 [internal function]: {closure}()
-#1 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
-#2 /home/aliasghar2/Documents/php_pro/public/index.php(120): App\Core\Router->dispatch()
-#3 {main}
+[2026-02-03 00:41:40] [CRITICAL] Exception: Path cannot be empty in /home/aliasghar2/Documents/php_pro/app/Views/layouts/admin.php:97
+Stack Trace: #0 /home/aliasghar2/Documents/php_pro/app/Views/admin/audit_logs.php(1): require()
+#1 /home/aliasghar2/Documents/php_pro/app/Controllers/AdminAuditController.php(11): require('...')
+#2 /home/aliasghar2/Documents/php_pro/public/index.php(162): App\Controllers\AdminAuditController->index()
+#3 [internal function]: {closure}()
+#4 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
+#5 /home/aliasghar2/Documents/php_pro/public/index.php(174): App\Core\Router->dispatch()
+#6 {main}
 -------------------
-[2026-02-02 22:26:14] [CRITICAL] Exception: این یک خطای آزمایشی برای تست سیستم لاگ است! in /home/aliasghar2/Documents/php_pro/public/index.php:59
-Stack Trace: #0 [internal function]: {closure}()
-#1 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
-#2 /home/aliasghar2/Documents/php_pro/public/index.php(120): App\Core\Router->dispatch()
-#3 {main}
+[2026-02-03 02:30:56] [CRITICAL] Exception: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'portfolio.users' doesn't exist in /home/aliasghar2/Documents/php_pro/app/Controllers/MobileApiController.php:56
+Stack Trace: #0 /home/aliasghar2/Documents/php_pro/app/Controllers/MobileApiController.php(56): PDO->prepare()
+#1 /home/aliasghar2/Documents/php_pro/public/index.php(188): App\Controllers\MobileApiController->login()
+#2 [internal function]: {closure}()
+#3 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
+#4 /home/aliasghar2/Documents/php_pro/public/index.php(215): App\Core\Router->dispatch()
+#5 {main}
 -------------------
-[2026-02-02 22:26:17] [CRITICAL] Exception: این یک خطای آزمایشی برای تست سیستم لاگ است! in /home/aliasghar2/Documents/php_pro/public/index.php:59
-Stack Trace: #0 [internal function]: {closure}()
-#1 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
-#2 /home/aliasghar2/Documents/php_pro/public/index.php(120): App\Core\Router->dispatch()
-#3 {main}
+[2026-02-03 02:31:28] [CRITICAL] Exception: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'portfolio.users' doesn't exist in /home/aliasghar2/Documents/php_pro/app/Controllers/MobileApiController.php:56
+Stack Trace: #0 /home/aliasghar2/Documents/php_pro/app/Controllers/MobileApiController.php(56): PDO->prepare()
+#1 /home/aliasghar2/Documents/php_pro/public/index.php(188): App\Controllers\MobileApiController->login()
+#2 [internal function]: {closure}()
+#3 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
+#4 /home/aliasghar2/Documents/php_pro/public/index.php(215): App\Core\Router->dispatch()
+#5 {main}
 -------------------
-[2026-02-02 22:26:39] [CRITICAL] Exception: این یک خطای آزمایشی برای تست سیستم لاگ است! in /home/aliasghar2/Documents/php_pro/public/index.php:59
-Stack Trace: #0 [internal function]: {closure}()
-#1 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
-#2 /home/aliasghar2/Documents/php_pro/public/index.php(120): App\Core\Router->dispatch()
-#3 {main}
+[2026-02-03 02:33:17] [CRITICAL] Exception: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'portfolio.users' doesn't exist in /home/aliasghar2/Documents/php_pro/app/Controllers/MobileApiController.php:56
+Stack Trace: #0 /home/aliasghar2/Documents/php_pro/app/Controllers/MobileApiController.php(56): PDO->prepare()
+#1 /home/aliasghar2/Documents/php_pro/public/index.php(182): App\Controllers\MobileApiController->login()
+#2 [internal function]: {closure}()
+#3 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
+#4 /home/aliasghar2/Documents/php_pro/public/index.php(209): App\Core\Router->dispatch()
+#5 {main}
+-------------------
+[2026-02-03 02:35:12] [CRITICAL] Exception: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'portfolio.users' doesn't exist in /home/aliasghar2/Documents/php_pro/app/Controllers/MobileApiController.php:56
+Stack Trace: #0 /home/aliasghar2/Documents/php_pro/app/Controllers/MobileApiController.php(56): PDO->prepare()
+#1 /home/aliasghar2/Documents/php_pro/public/index.php(172): App\Controllers\MobileApiController->login()
+#2 [internal function]: {closure}()
+#3 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
+#4 /home/aliasghar2/Documents/php_pro/public/index.php(202): App\Core\Router->dispatch()
+#5 {main}
+-------------------
+[2026-02-03 02:39:17] [CRITICAL] Exception: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'portfolio.users' doesn't exist in /home/aliasghar2/Documents/php_pro/app/Controllers/MobileApiController.php:56
+Stack Trace: #0 /home/aliasghar2/Documents/php_pro/app/Controllers/MobileApiController.php(56): PDO->prepare()
+#1 /home/aliasghar2/Documents/php_pro/public/index.php(172): App\Controllers\MobileApiController->login()
+#2 [internal function]: {closure}()
+#3 /home/aliasghar2/Documents/php_pro/app/Core/Router.php(81): call_user_func()
+#4 /home/aliasghar2/Documents/php_pro/public/index.php(202): App\Core\Router->dispatch()
+#5 {main}
 -------------------

@@ -88,4 +88,26 @@ class Analytics
         $stmt->execute([':uuid' => $uuid]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+    public function getOnlineUsersCount() {
+    // فرض بر این است که جدول analytics یا visitors دارید که بازدیدها را ثبت می‌کند
+    // اگر جدول دیگری دارید نام آن را جایگزین کنید
+    $sql = "SELECT COUNT(DISTINCT ip_address) as online_count 
+            FROM analytics 
+            WHERE created_at >= NOW() - INTERVAL 5 MINUTE";
+            
+    $result = $this->db->query($sql)->fetch();
+    return $result ? (int)$result['online_count'] : 0;
+}
+public function getLiveVisitors() {
+    // فرض بر این است که جدول analytics ستون‌های 'current_url', 'referrer', 'user_agent' را دارد
+    // اگر ندارد، باید به جدول اضافه شوند.
+    
+    $sql = "SELECT ip_address, country_code, current_url, referrer, device_type, created_at 
+            FROM analytics 
+            WHERE created_at >= NOW() - INTERVAL 10 MINUTE
+            ORDER BY created_at DESC 
+            LIMIT 50";
+            
+    return $this->db->query($sql)->fetchAll();
+}
 }

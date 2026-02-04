@@ -9,22 +9,18 @@ class SchemaManager
 
     public function __construct()
     {
-        // در حالت عادی از دیتابیس اصلی استفاده می‌کند
         $this->db = Database::getInstance();
     }
 
-    // >>> این همان تابعی است که گم شده بود <<<
-    // این تابع اجازه می‌دهد نصاب (Installer) کانکشن جدید را به این کلاس تزریق کند
     public function forceConnection(PDO $pdo): void
     {
         $this->db = $pdo;
     }
 
-    // بررسی سلامت دیتابیس و یافتن مشکلات
+    // بررسی سلامت دیتابیس
     public function diagnose(): array
     {
         $issues = [];
-        // لیست فایل‌های اسکیما
         $schemas = glob(__DIR__ . '/../../database/schemas/*.php');
 
         foreach ($schemas as $file) {
@@ -37,6 +33,7 @@ class SchemaManager
                 $issues[] = [
                     'type' => 'MISSING_TABLE',
                     'table' => $table,
+                    'schema_file' => $file, // <--- این خط حیاتی است (مسیر فایل را ذخیره می‌کند)
                     'message' => "Table '$table' does not exist.",
                     'action' => 'create_table'
                 ];
@@ -47,10 +44,9 @@ class SchemaManager
             $dbCols = $this->getDbColumns($table);
             $dbColNames = array_column($dbCols, 'Field');
 
-            // 2. بررسی ستون‌های گمشده (Missing)
+            // 2. بررسی ستون‌های گمشده
             foreach ($definedCols as $colName => $definition) {
                 if (!in_array($colName, $dbColNames)) {
-                    // تشخیص هوشمند تغییر نام
                     if ($colName === 'page_url' && in_array('url', $dbColNames)) {
                         $issues[] = [
                             'type' => 'RENAME_NEEDED',
@@ -83,7 +79,15 @@ class SchemaManager
     {
         try {
             if ($issue['action'] === 'create_table') {
-                $this->createTable($issue['table'], (require __DIR__ . "/../../database/schemas/{$issue['table']}.php")['columns']);
+                // اصلاح باگ: استفاده از مسیر فایل واقعی به جای حدس زدن نام فایل
+                if (isset($issue['schema_file'])) {
+                    $schema = require $issue['schema_file'];
+                } else {
+                    // حالت پشتیبان برای کدهای قدیمی
+                    $schema = require __DIR__ . "/../../database/schemas/{$issue['table']}.php";
+                }
+                
+                $this->createTable($issue['table'], $schema['columns']);
                 return true;
             }
             
@@ -101,12 +105,10 @@ class SchemaManager
 
             return false;
         } catch (\Throwable $e) {
-            // لاگ کردن خطا در صورت نیاز
             return false;
         }
     }
 
-    // توابع کمکی
     private function tableExists($table) {
         try {
             $result = $this->db->query("SHOW TABLES LIKE '$table'");
@@ -125,9 +127,6 @@ class SchemaManager
         foreach ($columns as $name => $def) {
             $colsSql[] = "$name $def";
         }
-        // افزودن کلیدهای اصلی و یونیک که شاید در تعریف ستون نباشند
-        // (فعلا ساده در نظر می‌گیریم چون در خود definition هست)
-        
         $sql = "CREATE TABLE IF NOT EXISTS `$table` (" . implode(", ", $colsSql) . ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
         $this->db->exec($sql);
     }
