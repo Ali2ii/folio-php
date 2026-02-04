@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 // >>> بخش هوشمند برای سازگاری همزمان لوکال و هاست <<<
@@ -6,7 +7,7 @@ if (php_sapi_name() === 'cli-server') {
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $file = __DIR__ . $path;
     if (is_file($file)) {
-        return false; 
+        return false;
     }
 }
 
@@ -20,6 +21,7 @@ use App\Controllers\AdminSettingController;
 use App\Controllers\SeoController;
 use App\Controllers\AnalyticsController;
 use App\Controllers\AdminDatabaseController;
+use App\Controllers\MobileApiController; // اضافه کردن این خط برای تمیزی کد
 
 // 1. تنظیم اتولودر
 spl_autoload_register(function (string $class): void {
@@ -44,6 +46,15 @@ if (($_ENV['APP_ENV'] ?? 'production') === 'development') {
 } else {
     ini_set('display_errors', '0');
     error_reporting(0);
+}
+
+// ✅ حل مشکل CORS برای درخواست‌های API (حیاتی برای React)
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    header("Access-Control-Allow-Origin: *");
+    header("Access-Control-Allow-Methods: GET, POST, OPTIONS, PUT, DELETE");
+    header("Access-Control-Allow-Headers: Content-Type, X-API-KEY, Authorization");
+    http_response_code(200);
+    exit;
 }
 
 // 5. شروع سیستم
@@ -72,57 +83,143 @@ $router->get('/project/{slug}', function (array $params) {
 });
 
 // --- سئو ---
-$router->get('/sitemap.xml', function () { (new SeoController())->sitemap(); });
-$router->get('/robots.txt', function () { (new SeoController())->robots(); });
+$router->get('/sitemap.xml', function () {
+    (new SeoController())->sitemap();
+});
+$router->get('/robots.txt', function () {
+    (new SeoController())->robots();
+});
 
 // --- API ---
-$router->post('/api/analytics', function () { (new AnalyticsController())->track(); });
+$router->post('/api/analytics', function () {
+    (new AnalyticsController())->track();
+});
 
 // --- ادمین (Admin) ---
-$router->get('/admin', function () { header('Location: /admin/dashboard'); exit; });
+$router->get('/admin', function () {
+    header('Location: /admin/dashboard');
+    exit;
+});
 
-// لاگین و خروج
+// لاگین و خروج ادمین وب
 $router->get('/admin/login', function () {
-    if (!empty($_SESSION['admin_id'])) { header('Location: /admin/dashboard'); exit; }
+    if (!empty($_SESSION['admin_id'])) {
+        header('Location: /admin/dashboard');
+        exit;
+    }
     require __DIR__ . '/../app/Views/auth/login.php';
 });
-$router->post('/admin/login', function () { (new AuthController())->login(); });
-$router->post('/admin/logout', function () { (new AuthController())->logout(); });
+$router->post('/admin/login', function () {
+    (new AuthController())->login();
+});
+$router->post('/admin/logout', function () {
+    (new AuthController())->logout();
+});
 
 // داشبورد و پروژه‌ها
-$router->get('/admin/dashboard', function () { (new AdminProjectController())->index(); }, 'auth');
-$router->get('/admin/projects', function () { (new AdminProjectController())->index(); }, 'auth');
-$router->get('/admin/projects/create', function () { (new AdminProjectController())->create(); }, 'auth');
-$router->post('/admin/projects/create', function () { (new AdminProjectController())->create(); }, 'auth');
-$router->get('/admin/projects/edit/{id}', function ($params) { (new AdminProjectController())->edit($params); }, 'auth');
-$router->post('/admin/projects/edit/{id}', function ($params) { (new AdminProjectController())->update($params); }, 'auth');
-$router->post('/admin/projects/delete/{id}', function ($params) { (new AdminProjectController())->delete($params); }, 'auth');
+$router->get('/admin/dashboard', function () {
+    (new AdminProjectController())->index();
+}, 'auth');
+$router->get('/admin/projects', function () {
+    (new AdminProjectController())->index();
+}, 'auth');
+$router->get('/admin/projects/create', function () {
+    (new AdminProjectController())->create();
+}, 'auth');
+$router->post('/admin/projects/create', function () {
+    (new AdminProjectController())->create();
+}, 'auth');
+$router->get('/admin/projects/edit/{id}', function ($params) {
+    (new AdminProjectController())->edit($params);
+}, 'auth');
+$router->post('/admin/projects/edit/{id}', function ($params) {
+    (new AdminProjectController())->update($params);
+}, 'auth');
+$router->post('/admin/projects/delete/{id}', function ($params) {
+    (new AdminProjectController())->delete($params);
+}, 'auth');
 
 // سایر بخش‌های ادمین
-$router->get('/admin/visitors', function () { (new AdminProjectController())->allVisitors(); }, 'auth');
-$router->get('/admin/visitor/{uuid}', function ($params) { (new AdminProjectController())->visitorDetails($params); }, 'auth');
-$router->get('/admin/database', function () { (new AdminDatabaseController())->index(); }, 'auth');
-$router->post('/admin/database', function () { (new AdminDatabaseController())->index(); }, 'auth');
-$router->get('/admin/settings', function () { (new AdminSettingController())->index(); }, 'auth');
-$router->post('/admin/settings', function () { (new AdminSettingController())->index(); }, 'auth');
+$router->get('/admin/visitors', function () {
+    (new AdminProjectController())->allVisitors();
+}, 'auth');
+$router->get('/admin/visitor/{uuid}', function ($params) {
+    (new AdminProjectController())->visitorDetails($params);
+}, 'auth');
+$router->get('/admin/database', function () {
+    (new AdminDatabaseController())->index();
+}, 'auth');
+$router->post('/admin/database', function () {
+    (new AdminDatabaseController())->index();
+}, 'auth');
+$router->get('/admin/settings', function () {
+    (new AdminSettingController())->index();
+}, 'auth');
+$router->post('/admin/settings', function () {
+    (new AdminSettingController())->index();
+}, 'auth');
+$router->get('/admin/security-logs', function () {
+    (new \App\Controllers\AdminAuditController())->index();
+}, 'auth');
+
+
+// ==========================================
+// 🦅 روت‌های API اتاق فرمان (EAGLE EYE) 🦅
+// ==========================================
+
+// 1. لاگین اپلیکیشن (حیاتی - این بخش گم شده بود)
+$router->post('/api/mobile/login', function () {
+    (new MobileApiController())->login();
+});
+
+// 2. آمار کلی (داشبورد)
+$router->get('/api/mobile/stats', function () {
+    (new MobileApiController())->getStats();
+});
+
+// 3. لیست لاگ‌های امنیتی
+$router->get('/api/mobile/logs', function () {
+    (new MobileApiController())->getLogs();
+});
+
+// 4. ترافیک زنده (رادار)
+$router->get('/api/mobile/live-traffic', function () {
+    (new MobileApiController())->liveTraffic();
+});
+
+// 5. مسدودسازی IP
+$router->post('/api/mobile/block-ip', function () {
+    (new MobileApiController())->blockIp();
+});
+
 
 // ==========================================
 // اجرای نهایی (Dispatch)
 // ==========================================
 
 try {
-    // 💣 محل تست خطا (برای تست سیستم ارور هندلینگ)
-    // کافیست خط زیر را از کامنت خارج کنید:
-    // echo $متغیر_تستی_ناموجود; 
-
-    // اجرای روتر (فقط یک‌بار!)
+    // اجرای روتر
     $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
-
 } catch (\Throwable $e) {
-    // ثبت خطا در فایل لاگ
     \App\Core\Logger::error($e);
 
-    // نمایش خطا بسته به محیط
+    // تشخیص درخواست API
+    $isApi = strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false;
+
+    if ($isApi) {
+        // بازگرداندن خطای JSON تمیز برای ریکت
+        header('Content-Type: application/json');
+        http_response_code(500);
+        echo json_encode([
+            'status' => 'error', 
+            'message' => $e->getMessage(),
+            'file' => basename($e->getFile()),
+            'line' => $e->getLine()
+        ]);
+        exit;
+    }
+
+    // نمایش خطای HTML برای محیط وب (کد قبلی شما)
     if (($_ENV['APP_ENV'] ?? 'production') === 'development') {
         echo "<div style='background:#fef2f2; color:#991b1b; padding:20px; font-family:monospace; border:2px solid #ef4444; margin:20px; direction:ltr; text-align:left;'>";
         echo "<strong>🚨 Error:</strong> " . $e->getMessage() . "<br>";
