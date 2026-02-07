@@ -120,6 +120,7 @@
 
                     <?php if ($issue['action'] !== 'ignore'): ?>
                         <form method="POST" class="shrink-0">
+                            <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf ?? '') ?>">
                             <input type="hidden" name="issue_data" value="<?= htmlspecialchars(json_encode($issue)) ?>">
                             <button type="submit" name="fix_issue" class="w-full md:w-auto px-6 py-2.5 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2
                                     <?= $issue['type'] === 'RENAME_NEEDED'

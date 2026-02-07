@@ -2,6 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\SchemaManager;
+use App\Core\Security;
 
 class AdminDatabaseController
 {
@@ -15,6 +16,15 @@ class AdminDatabaseController
         
         // اگر دکمه فیکس زده شد
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['fix_issue'])) {
+            $csrf = $_POST['csrf'] ?? '';
+            if (!Security::validateCsrfToken($csrf)) {
+                $message = '❌ Invalid Security Token.';
+                $issues = $manager->diagnose();
+                $title = 'Smart Database Manager';
+                $content = __DIR__ . '/../Views/admin/database.php';
+                require __DIR__ . '/../Views/layouts/admin.php';
+                return;
+            }
             $issueData = json_decode($_POST['issue_data'], true);
             if ($manager->fixIssue($issueData)) {
                 $message = "✅ Fix applied successfully: " . ($issueData['message'] ?? 'Done');
@@ -25,6 +35,7 @@ class AdminDatabaseController
 
         // دریافت لیست مشکلات فعلی
         $issues = $manager->diagnose();
+        $csrf = Security::generateCsrfToken();
 
         $title = 'Smart Database Manager';
         $content = __DIR__ . '/../Views/admin/database.php';

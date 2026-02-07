@@ -8,8 +8,8 @@ class MobileApiController
 {
     private $db;
     private $auditor;
-    // کلید امنیتی (باید با اپلیکیشن یکی باشد)
-    private $apiKey = "MY_SECURE_ANDROID_KEY_2026"; 
+    // کلید امنیتی (از ENV خوانده می‌شود)
+    private string $apiKey;
 
     public function __construct()
     {
@@ -27,9 +27,10 @@ class MobileApiController
 
         // 2. چک کردن کلید API
         $headers = function_exists('getallheaders') ? getallheaders() : [];
-        $clientKey = $headers['X-API-KEY'] ?? ($_GET['key'] ?? '');
+        $clientKey = $headers['X-API-KEY'] ?? '';
+        $this->apiKey = (string)($_ENV['MOBILE_API_KEY'] ?? '');
 
-        if ($clientKey !== $this->apiKey) {
+        if ($this->apiKey === '' || !hash_equals($this->apiKey, (string)$clientKey)) {
             http_response_code(403);
             echo json_encode(['status' => 'error', 'message' => 'Access Denied: Invalid API Key']);
             exit;
@@ -185,10 +186,10 @@ class MobileApiController
             $stmt->execute([$ip]);
             
             if ($stmt->fetch()) {
-                $upd = $this->db->prepare("UPDATE login_attempts SET attempts_count = 999, blocked_until = ? WHERE ip_address = ?");
+                $upd = $this->db->prepare("UPDATE login_attempts SET attempts = 999, locked_until = ? WHERE ip_address = ?");
                 $upd->execute([$bannedUntil, $ip]);
             } else {
-                $ins = $this->db->prepare("INSERT INTO login_attempts (ip_address, attempts_count, blocked_until, last_attempt_at) VALUES (?, 999, ?, NOW())");
+                $ins = $this->db->prepare("INSERT INTO login_attempts (ip_address, attempts, locked_until, last_attempt_at) VALUES (?, 999, ?, NOW())");
                 $ins->execute([$ip, $bannedUntil]);
             }
 

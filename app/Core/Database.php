@@ -43,16 +43,18 @@ class Database
     // مدیریت خطای هوشمند (JSON برای API، HTML برای وب)
     private function handleError($message) {
         $isApi = strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false;
+        Logger::log($message, 'CRITICAL');
+        $publicMessage = 'A system error occurred. Please try again later.';
 
         if ($isApi) {
             header('Content-Type: application/json');
             http_response_code(500);
-            echo json_encode(['status' => 'error', 'message' => $message]);
+            echo json_encode(['status' => 'error', 'message' => $publicMessage]);
             exit;
         } else {
             die("<div style='background:#fee2e2; color:#991b1b; padding:20px; font-family:sans-serif; border:2px solid #ef4444; border-radius:8px;'>
                 <h2>🚨 System Error</h2>
-                <p>$message</p>
+                <p>$publicMessage</p>
             </div>");
         }
     }

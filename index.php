@@ -1,9 +1,15 @@
 <?php
 declare(strict_types=1);
 
-// نمایش خطاها برای اطمینان از کارکرد صحیح
-ini_set('display_errors', '1');
-error_reporting(E_ALL);
+// تنظیم نمایش خطاها بر اساس محیط
+$appEnv = $_ENV['APP_ENV'] ?? getenv('APP_ENV') ?? 'production';
+if ($appEnv === 'development') {
+    ini_set('display_errors', '1');
+    error_reporting(E_ALL);
+} else {
+    ini_set('display_errors', '0');
+    error_reporting(0);
+}
 
 // تنظیم Autoloader برای پیدا کردن کلاس‌ها
 spl_autoload_register(function (string $class): void {

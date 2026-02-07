@@ -16,6 +16,12 @@ trait SecureFileUpload
             return ['success' => false, 'message' => 'Upload error code: ' . $file['error']];
         }
 
+        // محدودیت سایز فایل (۵ مگابایت)
+        $maxSize = 5 * 1024 * 1024;
+        if (($file['size'] ?? 0) > $maxSize) {
+            return ['success' => false, 'message' => 'File size exceeds 5MB limit.'];
+        }
+
         // 2. بررسی فرمت
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($file['tmp_name']);

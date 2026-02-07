@@ -61,28 +61,26 @@ class SecurityAuditor
             return [];
         }
     }
-    // app/Core/SecurityAuditor.php
+    public function getRecentLogsWithDetails($limit = 50): array
+    {
+        $sql = "SELECT * FROM security_audit_logs ORDER BY id DESC LIMIT :limit";
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':limit', (int)$limit, \PDO::PARAM_INT);
+        $stmt->execute();
 
-public function getRecentLogsWithDetails($limit = 50) {
-    $sql = "SELECT * FROM security_audit_logs ORDER BY id DESC LIMIT :limit";
-    $stmt = $this->db->prepare($sql);
-    $stmt->bindValue(':limit', $limit, \PDO::PARAM_INT);
-    $stmt->execute();
-    
-    $logs = $stmt->fetchAll();
-    
-    // تبدیل payload از رشته به آرایه برای استفاده راحت‌تر در فرانت
-    foreach ($logs as &$log) {
-        // اگر payload جیسون است، آن را دیکود کن، اگر نه همان متن را بگذار
-        $decoded = json_decode($log['details'], true);
-        if (json_last_error() === JSON_ERROR_NONE) {
-            $log['payload_data'] = $decoded;
-        } else {
-            // ساختار پیش‌فرض اگر جیسون نبود
-            $log['payload_data'] = ['raw_log' => $log['details']];
+        $logs = $stmt->fetchAll();
+
+        // تبدیل payload از رشته به آرایه برای استفاده راحت‌تر در فرانت
+        foreach ($logs as &$log) {
+            $payload = $log['input_payload'] ?? '';
+            $decoded = json_decode($payload, true);
+            if (json_last_error() === JSON_ERROR_NONE) {
+                $log['payload_data'] = $decoded;
+            } else {
+                $log['payload_data'] = ['raw_log' => $payload];
+            }
         }
+
+        return $logs;
     }
-    
-    return $logs;
-}
 }
