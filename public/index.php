@@ -22,6 +22,7 @@ use App\Controllers\SeoController;
 use App\Controllers\AnalyticsController;
 use App\Controllers\AdminDatabaseController;
 use App\Controllers\MobileApiController; // اضافه کردن این خط برای تمیزی کد
+use App\Controllers\Api\V1\ConnectionController; // <--- این خط را اضافه کنید
 
 // 1. تنظیم اتولودر
 spl_autoload_register(function (string $class): void {
@@ -191,7 +192,7 @@ $router->get('/api/mobile/live-traffic', function () {
 $router->post('/api/mobile/block-ip', function () {
     (new MobileApiController())->blockIp();
 });
-
+$router->get('/api/v1/connection', [new ConnectionController(), 'index']);
 
 // ==========================================
 // اجرای نهایی (Dispatch)
@@ -211,7 +212,7 @@ try {
         header('Content-Type: application/json');
         http_response_code(500);
         echo json_encode([
-            'status' => 'error', 
+            'status' => 'error',
             'message' => $e->getMessage(),
             'file' => basename($e->getFile()),
             'line' => $e->getLine()

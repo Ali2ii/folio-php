@@ -10,7 +10,7 @@ final class Router
         'POST' => [],
     ];
 
-    // متد GET با پشتیبانی از میدلور (پارامتر سوم)
+    // متد GET با پشتیبانی از میدلور
     public function get(string $pattern, callable $handler, ?string $middleware = null): void
     {
         $this->addRoute('GET', $pattern, $handler, $middleware);
@@ -41,19 +41,17 @@ final class Router
         return '#^' . $regex . '$#';
     }
 
-    // اجرای روتر
+    // اجرای روتر (نسخه آپدیت شده برای API)
     public function dispatch(string $method, string $uri)
     {
         // 1. گرفتن مسیر تمیز (بدون کوئری استرینگ)
         $path = parse_url($uri, PHP_URL_PATH) ?? '/';
 
-        // 2. اصلاح مسیر برای هاست‌های اشتراکی (مثل InfinityFree)
-        // اگر آدرس با /public شروع شده بود، آن را حذف کن تا روت اصلی پیدا شود
+        // 2. اصلاح مسیر برای هاست‌های اشتراکی
         if (str_starts_with(strtolower($path), '/public')) {
-            $path = substr($path, 7); // طول "/public" برابر 7 است
+            $path = substr($path, 7);
         }
         
-        // اگر بعد از حذف public مسیر خالی شد، آن را اسلش بگذار
         if ($path === '' || $path === false) {
             $path = '/';
         }
@@ -65,10 +63,7 @@ final class Router
                 
                 // 3. بررسی میدلور (مثلاً چک کردن لاگین ادمین)
                 if (($route['middleware'] ?? null) === 'auth') {
-                    // اگر سشن ادمین وجود نداشت، بفرست به لاگین
                     if (empty($_SESSION['admin_id'])) {
-                        // ریدایرکت هوشمند: اگر روی public بودیم، آدرس ریدایرکت هم باید درست باشد
-                        // اما چون .htaccess درست شده، معمولا /admin/login کافی است
                         header('Location: /admin/login');
                         exit;
                     }
@@ -82,20 +77,29 @@ final class Router
             }
         }
 
-        // 4. اگر هیچ مسیری پیدا نشد (404)
+        // 4. مدیریت خطای 404
+        
+        // >>> بخش جدید: اگر درخواست برای API بود، پاسخ JSON بده <<<
+        if (str_starts_with($path, '/api/')) {
+            header('Content-Type: application/json; charset=utf-8');
+            http_response_code(404);
+            echo json_encode([
+                'success' => false,
+                'status' => 404,
+                'message' => 'Endpoint not found',
+                'error_code' => 'ROUTE_NOT_FOUND'
+            ]);
+            exit;
+        }
+        // -------------------------------------------------------
+
         http_response_code(404);
         
-        // تلاش برای لود کردن ویوی اختصاصی 404
         $view404 = __DIR__ . '/../Views/errors/404.php';
         if (is_file($view404)) {
             require $view404;
         } else {
-            // فال‌بک ساده اگر فایل ویو نبود
-            echo '<div style="text-align:center; padding:50px; font-family:sans-serif;">';
-            echo '<h1 style="color:#e11d48">404 Not Found</h1>';
-            echo '<p>The page <code>' . htmlspecialchars($path) . '</code> does not exist.</p>';
-            echo '<a href="/">Go Home</a>';
-            echo '</div>';
+            echo '<div style="text-align:center; padding:50px;"><h1>404 Not Found</h1></div>';
         }
     }
 }
