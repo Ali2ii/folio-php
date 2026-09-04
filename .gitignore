@@ -1,0 +1,26 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Temporary files & storage logs
+storage/logs/*.log
+storage/cache/*
+
+# File uploads
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Operating system & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Docker scratch & cache
+.docker/
+
+# Vendor
+vendor/
+

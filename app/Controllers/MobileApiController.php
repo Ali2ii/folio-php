@@ -8,11 +8,12 @@ class MobileApiController
 {
     private $db;
     private $auditor;
-    // کلید امنیتی (باید با اپلیکیشن یکی باشد)
-    private $apiKey = "REDACTED_MOBILE_KEY"; 
+    private $apiKey;
 
     public function __construct()
     {
+        // کلید امنیتی (از محیط یا مقدار پیش‌فرض امن)
+        $this->apiKey = $_ENV['MOBILE_APP_KEY'] ?? "REDACTED_MOBILE_KEY";
         // 1. هندل کردن مشکل CORS
         if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
             header("Access-Control-Allow-Origin: *");

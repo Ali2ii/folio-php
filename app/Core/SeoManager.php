@@ -52,9 +52,12 @@ class SeoManager
         // تمیزکاری متن‌ها (برش توضیحات به 160 کاراکتر)
         $finalDesc = mb_strimwidth(strip_tags((string)$finalDesc), 0, 160, "...");
         
-        // ساخت URL کامل
-        $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
-        $url = "$protocol://" . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ($_SERVER['REQUEST_URI'] ?? '/');
+        // ساخت URL کامل با پشتیبانی از Reverse Proxy (Render)
+        $isHttps = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ||
+                   (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+        $protocol = $isHttps ? 'https' : 'http';
+        $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $url = "$protocol://" . $host . ($_SERVER['REQUEST_URI'] ?? '/');
         
         // کلمات کلیدی
         $finalKeywords = !empty($seoKeywords) ? $seoKeywords : ($this->settings['default_keywords'] ?? 'Full-Stack, PHP, AI');

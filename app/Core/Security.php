@@ -18,8 +18,11 @@ class Security
             // جلوگیری از ارسال کوکی در درخواست‌های کراس-سایت (ضد CSRF)
             ini_set('session.cookie_samesite', 'Strict');
 
-            // اگر روی HTTPS هستید، کوکی را فقط روی HTTPS بفرست (Secure)
-            if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
+            // اگر روی HTTPS هستید یا پروکسی (Render) آن را به عنوان HTTPS ارسال کرده، کوکی را فقط روی HTTPS بفرست (Secure)
+            $isHttps = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ||
+                       (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+
+            if ($isHttps) {
                 ini_set('session.cookie_secure', '1');
             }
 
@@ -28,7 +31,7 @@ class Security
     }
 
     /**
-     * اعمال هدرهای امنیتی HTTP (این بخش جدید است)
+     * اعمال هدرهای امنیتی HTTP
      */
     public static function setGlobalHeaders(): void
     {
@@ -45,7 +48,10 @@ class Security
         header("Referrer-Policy: strict-origin-when-cross-origin");
 
         // 5. اگر روی HTTPS هستید، HSTS را فعال کن (اجبار به استفاده از HTTPS)
-        if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
+        $isHttps = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ||
+                   (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+
+        if ($isHttps) {
             header("Strict-Transport-Security: max-age=31536000; includeSubDomains");
         }
         

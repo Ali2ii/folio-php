@@ -24,6 +24,7 @@ class Database
         $name = $config['DB_NAME'] ?? ($config['db_name'] ?? '');
         $user = $config['DB_USER'] ?? ($config['db_user'] ?? 'root');
         $pass = $config['DB_PASS'] ?? ($config['db_pass'] ?? '');
+        $sslCa = $_ENV['DB_SSL_CA'] ?? null;
 
         try {
             $dsn = "mysql:host={$host};port={$port};dbname={$name};charset=utf8mb4";
@@ -32,6 +33,12 @@ class Database
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
             ];
+
+            if ($sslCa && file_exists($sslCa)) {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
+            } elseif (!empty($_ENV['DB_SSL_MODE']) && $_ENV['DB_SSL_MODE'] === 'REQUIRED') {
+                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+            }
 
             $this->connection = new PDO($dsn, $user, $pass, $options);
 
