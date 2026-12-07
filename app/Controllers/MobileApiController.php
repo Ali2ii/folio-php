@@ -2,6 +2,8 @@
 namespace App\Controllers;
 
 use App\Core\Database;
+use App\Core\JwtHandler;
+use App\Core\Security;
 use App\Core\SecurityAuditor;
 
 class MobileApiController
@@ -12,33 +14,94 @@ class MobileApiController
 
     public function __construct()
     {
-        // کلید امنیتی (از محیط یا مقدار پیش‌فرض امن)
-        $this->apiKey = $_ENV['MOBILE_APP_KEY'] ?? "REDACTED_MOBILE_KEY";
-        // 1. هندل کردن مشکل CORS
+        // 1. Handle CORS preflight
         if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-            header("Access-Control-Allow-Origin: *");
-            header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-            header("Access-Control-Allow-Headers: Content-Type, X-API-KEY, Authorization");
+            Security::setCorsHeaders();
+            header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+            header('Access-Control-Allow-Headers: Content-Type, X-API-KEY, Authorization');
             http_response_code(200);
             exit;
         }
 
         header('Content-Type: application/json');
-        header('Access-Control-Allow-Origin: *');
+        Security::setCorsHeaders();
 
-        // 2. چک کردن کلید API
-        $headers = function_exists('getallheaders') ? getallheaders() : [];
-        $clientKey = $headers['X-API-KEY'] ?? ($_GET['key'] ?? '');
+        // 2. The API key must be configured on the server (no fallback secret)
+        $this->apiKey = (string)($_ENV['MOBILE_APP_KEY'] ?? '');
 
-        if ($clientKey !== $this->apiKey) {
+        if ($this->apiKey === '') {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'Server configuration error: MOBILE_APP_KEY is not set']);
+            exit;
+        }
+
+        // 3. Validate the API key from the X-API-KEY header only
+        $clientKey = $this->getHeader('X-API-KEY');
+
+        if ($clientKey === '' || !hash_equals($this->apiKey, $clientKey)) {
             http_response_code(403);
             echo json_encode(['status' => 'error', 'message' => 'Access Denied: Invalid API Key']);
             exit;
         }
 
-        // 3. اتصال به دیتابیس
-        $this->db = Database::getInstance(); 
+        // 4. Connect to the database
+        $this->db = Database::getInstance();
         $this->auditor = new SecurityAuditor();
+    }
+
+    /**
+     * Read a request header in a case-insensitive way.
+     */
+    private function getHeader(string $name): string
+    {
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $headers = array_change_key_case(is_array($headers) ? $headers : [], CASE_LOWER);
+        $key = strtolower($name);
+
+        if (isset($headers[$key])) {
+            return (string)$headers[$key];
+        }
+
+        $serverKey = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
+        if (isset($_SERVER[$serverKey])) {
+            return (string)$_SERVER[$serverKey];
+        }
+
+        if ($key === 'authorization' && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
+            return (string)$_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+        }
+
+        return '';
+    }
+
+    /**
+     * Validate the Authorization: Bearer token or terminate the request.
+     */
+    private function requireAuth(): array
+    {
+        $authorization = $this->getHeader('Authorization');
+
+        if (!preg_match('/^Bearer\s+(.+)$/i', trim($authorization), $matches)) {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'message' => 'Unauthorized: Missing Bearer token']);
+            exit;
+        }
+
+        try {
+            $payload = JwtHandler::validate(trim($matches[1]));
+        } catch (\RuntimeException $e) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'Server authentication is not configured']);
+            exit;
+        }
+
+        if ($payload === null) {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'message' => 'Unauthorized: Invalid or expired token']);
+            exit;
+        }
+
+        return $payload;
     }
 
     /**
@@ -58,9 +121,19 @@ class MobileApiController
 
         // >>> اصلاح مهم: استفاده از ستون password_hash <<<
         if ($admin && password_verify($password, $admin['password_hash'])) {
-            // تولید توکن
-            $token = base64_encode($admin['id'] . ':' . time() . ':REDACTED_SECRET');
-            
+            // تولید توکن JWT
+            try {
+                $token = JwtHandler::generate([
+                    'sub' => $admin['id'],
+                    'username' => $admin['username'],
+                    'role' => 'admin',
+                ]);
+            } catch (\RuntimeException $e) {
+                http_response_code(500);
+                echo json_encode(['status' => 'error', 'message' => 'Server authentication is not configured']);
+                return;
+            }
+
             // ثبت لاگ
             $this->auditor->logEvent('ADMIN_LOGIN', 'INFO', ['user' => $username, 'status' => 'Success']);
 
@@ -88,6 +161,8 @@ class MobileApiController
      */
     public function getStats()
     {
+        $this->requireAuth();
+
         try {
             // چک کردن اینکه جداول وجود دارند یا خیر تا ارور ندهد
             $attacks = 0;
@@ -122,6 +197,8 @@ class MobileApiController
      */
     public function liveTraffic()
     {
+        $this->requireAuth();
+
         try {
             $sql = "SELECT ip_address, created_at, page_url, user_agent 
                     FROM analytics 
@@ -151,6 +228,8 @@ class MobileApiController
      */
     public function getLogs()
     {
+        $this->requireAuth();
+
         try {
             $logs = $this->auditor->getLatestLogs(50);
             
@@ -171,6 +250,8 @@ class MobileApiController
      */
     public function blockIp()
     {
+        $this->requireAuth();
+
         $input = json_decode(file_get_contents('php://input'), true);
         $ip = $input['ip'] ?? '';
 

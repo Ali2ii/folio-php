@@ -1,7 +1,11 @@
 <?php
 // استفاده از کلاس‌های هسته
 use App\Core\App;
+use App\Core\Security;
 use App\Core\SeoManager;
+
+/** @var array $settings */
+$settings = $settings ?? [];
 
 // توابع کمکی برای امنیت
 $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -184,7 +188,7 @@ $seo = new SeoManager();
     </main>
 
     <footer class="mt-20 border-t border-white/5 bg-black py-8 text-center text-xs text-gray-600 font-mono">
-        &copy; <?= date('Y') ?> Portfolio Owner. System Operational.
+        &copy; <?= date('Y') ?> <?= Security::e($settings['site_name'] ?? 'Portfolio') ?>. System Operational.
     </footer>
      <script src="/js/analytics.js" defer></script>
 </body>

@@ -11,6 +11,7 @@ $btnText = $isEdit ? 'Update Project' : 'Create Project';
 $currentImg = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?? '');
 $displayImg = !empty($currentImg) ? App::image($currentImg) : '';
 $hasImage = !empty($displayImg);
+$siteHost = Security::e($_SERVER['HTTP_HOST'] ?? 'example.com');
 ?>
 
 <div class="max-w-4xl mx-auto">
@@ -39,7 +40,7 @@ $hasImage = !empty($displayImg);
                         Slug / URL <span class="text-gray-600">(Auto-generated if empty)</span>
                     </label>
                     <div class="flex items-center gap-2 text-gray-500 bg-black/20 border border-white/10 rounded-lg px-4 py-2">
-                        <span class="text-xs shrink-0">example.com/project/</span>
+                        <span class="text-xs shrink-0"><?= $siteHost ?>/project/</span>
                         <input type="text" name="slug" value="<?= Security::e($project['slug'] ?? '') ?>" 
                             placeholder="my-project-name"
                             class="w-full bg-transparent border-none text-white focus:ring-0 focus:outline-none font-mono text-sm placeholder-gray-700">
@@ -79,8 +80,8 @@ $hasImage = !empty($displayImg);
                                 <i class="ph ph-globe text-gray-400"></i>
                             </div>
                             <div class="flex flex-col">
-                                <span class="text-[#dadce0] text-sm leading-none">example.com</span>
-                                <span class="text-[#bdc1c6] text-xs leading-none">https://example.com › project</span>
+                                <span class="text-[#dadce0] text-sm leading-none"><?= $siteHost ?></span>
+                                <span class="text-[#bdc1c6] text-xs leading-none">https://<?= $siteHost ?> › project</span>
                             </div>
                         </div>
                         <h4 class="text-[#8ab4f8] text-xl truncate mb-0.5 font-normal" id="preview-title">Loading...</h4>

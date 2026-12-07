@@ -60,6 +60,33 @@ class Security
     }
 
     /**
+     * Return the list of origins allowed to make cross-origin requests.
+     */
+    public static function allowedOrigins(): array
+    {
+        $configured = (string)($_ENV['CORS_ALLOWED_ORIGINS'] ?? '');
+        $origins = array_values(array_filter(array_map('trim', explode(',', $configured))));
+
+        return $origins ?: ['http://localhost:3000'];
+    }
+
+    /**
+     * Send CORS headers only when the request origin is explicitly allowed.
+     */
+    public static function setCorsHeaders(): void
+    {
+        $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+
+        if ($origin === '' || !in_array($origin, self::allowedOrigins(), true)) {
+            return;
+        }
+
+        header('Access-Control-Allow-Origin: ' . $origin);
+        header('Vary: Origin');
+        header('Access-Control-Allow-Credentials: true');
+    }
+
+    /**
      * تولید توکن CSRF
      */
     public static function generateCsrfToken(): string

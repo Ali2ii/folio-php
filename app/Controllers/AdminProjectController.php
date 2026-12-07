@@ -236,7 +236,14 @@ class AdminProjectController
         try {
             $model = new Project();
             $projects = $model->getAll();
-            $baseUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'example.com');
+
+            $baseUrl = rtrim((string)($_ENV['APP_URL'] ?? ''), '/');
+            if ($baseUrl === '') {
+                $baseUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'example.com');
+            }
+            if (!preg_match('#^https?://#i', $baseUrl)) {
+                $baseUrl = 'https://' . $baseUrl;
+            }
             
             $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
             $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";

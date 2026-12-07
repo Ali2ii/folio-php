@@ -51,7 +51,12 @@ class JwtHandler {
     // --- توابع کمکی ---
 
     private static function sign(string $data): string {
-        $secret = $_ENV['JWT_SECRET'] ?? 'REDACTED_JWT_SECRET';
+        $secret = $_ENV['JWT_SECRET'] ?? '';
+
+        if (!is_string($secret) || strlen($secret) < 32) {
+            throw new \RuntimeException('JWT_SECRET is missing or shorter than 32 characters.');
+        }
+
         $hash = hash_hmac('sha256', $data, $secret, true);
         return self::base64UrlEncode($hash);
     }

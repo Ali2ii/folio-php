@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\Project;
+use App\Models\Setting;
 
 class FrontController
 {
@@ -23,6 +24,8 @@ class FrontController
             require __DIR__ . '/../Views/errors/404.php';
             return;
         }
+
+        $settings = (new Setting())->getAll();
 
         require __DIR__ . '/../Views/project.php';
     }

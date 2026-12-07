@@ -40,8 +40,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // ذخیره در سشن برای مرحله بعد
             $_SESSION['db_config'] = compact('host', 'port', 'name', 'user', 'pass');
             
-            // ساخت فایل کانفیگ
-            $configContent = "<?php\nreturn [\n    'DB_HOST' => '$host',\n    'DB_PORT' => $port,\n    'DB_NAME' => '$name',\n    'DB_USER' => '$user',\n    'DB_PASS' => '$pass',\n    'debug'   => true\n];";
+            // ساخت فایل کانفیگ (مقادیر ورودی هرگز مستقیم داخل کد PHP قرار نمی‌گیرند)
+            $configContent = "<?php\nreturn [\n"
+                . "    'DB_HOST' => " . var_export((string)$host, true) . ",\n"
+                . "    'DB_PORT' => " . (int)$port . ",\n"
+                . "    'DB_NAME' => " . var_export((string)$name, true) . ",\n"
+                . "    'DB_USER' => " . var_export((string)$user, true) . ",\n"
+                . "    'DB_PASS' => " . var_export((string)$pass, true) . ",\n"
+                . "    'APP_DEBUG' => false,\n"
+                . "];";
             file_put_contents($configFile, $configContent);
 
             header("Location: ?step=2");

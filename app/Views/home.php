@@ -1,7 +1,12 @@
 <?php
 use App\Core\App;
+use App\Core\Security;
 
 /** @var array $projects */
+/** @var array $settings */
+$settings = $settings ?? [];
+$contactEmail = !empty($settings['email']) ? (string)$settings['email'] : 'contact@example.com';
+
 $normalize = function ($val) {
     if (is_array($val)) return $val;
     if (empty($val)) return [];
@@ -63,7 +68,7 @@ $normalize = function ($val) {
                 <p class="text-gray-400 max-w-md">Building scalable systems with Python, FastAPI & Flutter. Focused on Deep Learning integration.</p>
             </div>
             <div class="mt-6 flex gap-4 relative z-10">
-                <a href="mailto:contact@example.com" class="px-6 py-2 rounded-lg bg-white text-black font-bold hover:bg-gray-200 transition">Contact</a>
+                <a href="mailto:<?= Security::e($contactEmail) ?>" class="px-6 py-2 rounded-lg bg-white text-black font-bold hover:bg-gray-200 transition">Contact</a>
                 <a href="<?= App::url('api/projects') ?>" target="_blank" class="px-6 py-2 rounded-lg border border-white/20 hover:bg-white/10 transition font-mono text-sm flex items-center gap-2">
                     API JSON <i class="ph ph-arrow-up-right"></i>
                 </a>

@@ -49,9 +49,9 @@ if (($_ENV['APP_ENV'] ?? 'production') === 'development') {
     error_reporting(0);
 }
 
-// ✅ حل مشکل CORS برای درخواست‌های API (حیاتی برای React)
+// ✅ CORS: only reflect explicitly allowed origins
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    header("Access-Control-Allow-Origin: *");
+    Security::setCorsHeaders();
     header("Access-Control-Allow-Methods: GET, POST, OPTIONS, PUT, DELETE");
     header("Access-Control-Allow-Headers: Content-Type, X-API-KEY, Authorization");
     http_response_code(200);
@@ -211,12 +211,22 @@ try {
         // بازگرداندن خطای JSON تمیز برای ریکت
         header('Content-Type: application/json');
         http_response_code(500);
-        echo json_encode([
+
+        $errorPayload = [
             'status' => 'error',
-            'message' => $e->getMessage(),
-            'file' => basename($e->getFile()),
-            'line' => $e->getLine()
-        ]);
+            'message' => 'Internal Server Error',
+        ];
+
+        if (($_ENV['APP_ENV'] ?? 'production') === 'development') {
+            $errorPayload = [
+                'status' => 'error',
+                'message' => $e->getMessage(),
+                'file' => basename($e->getFile()),
+                'line' => $e->getLine(),
+            ];
+        }
+
+        echo json_encode($errorPayload);
         exit;
     }
 

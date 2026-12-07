@@ -1,15 +1,23 @@
 # Environment & Secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+
+# Installer lock
+installed.lock
 
 # Temporary files & storage logs
 storage/logs/*.log
+!storage/logs/.gitkeep
 storage/cache/*
 
 # File uploads
 public/uploads/*
 !public/uploads/.gitkeep
+!public/uploads/.htaccess
+
+# Generated SEO files
+public/sitemap.xml
 
 # Operating system & IDE files
 .DS_Store
@@ -23,4 +31,3 @@ Thumbs.db
 
 # Vendor
 vendor/
-
