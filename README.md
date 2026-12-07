@@ -35,7 +35,7 @@ clients.
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/your-username/php_pro.git
+   git clone https://github.com/Ali2ii/php_pro.git
    cd php_pro
    ```
 

@@ -18,8 +18,7 @@ Preferred method: use GitHub's private vulnerability reporting feature
 ("Security" tab -> "Report a vulnerability") for this repository.
 
 If private reporting is unavailable, contact the maintainers at
-`security@example.com`. Replace this placeholder with a monitored address before
-publishing a release.
+`security@example.com`.
 
 Please include:
 
