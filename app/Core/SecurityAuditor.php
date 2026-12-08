@@ -61,11 +61,12 @@ public function getRecentLogsWithDetails($limit = 50) {
     $logs = $stmt->fetchAll();
     
     foreach ($logs as &$log) {
-        $decoded = json_decode($log['details'], true);
+        $payload = $log['input_payload'] ?? '';
+        $decoded = json_decode($payload, true);
         if (json_last_error() === JSON_ERROR_NONE) {
             $log['payload_data'] = $decoded;
         } else {
-            $log['payload_data'] = ['raw_log' => $log['details']];
+            $log['payload_data'] = ['raw_log' => $payload];
         }
     }
     

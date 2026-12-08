@@ -254,10 +254,10 @@ class MobileApiController
             $stmt->execute([$ip]);
             
             if ($stmt->fetch()) {
-                $upd = $this->db->prepare("UPDATE login_attempts SET attempts_count = 999, blocked_until = ? WHERE ip_address = ?");
+                $upd = $this->db->prepare("UPDATE login_attempts SET attempts = 999, locked_until = ? WHERE ip_address = ?");
                 $upd->execute([$bannedUntil, $ip]);
             } else {
-                $ins = $this->db->prepare("INSERT INTO login_attempts (ip_address, attempts_count, blocked_until, last_attempt_at) VALUES (?, 999, ?, NOW())");
+                $ins = $this->db->prepare("INSERT INTO login_attempts (ip_address, attempts, locked_until, last_attempt_at) VALUES (?, 999, ?, NOW())");
                 $ins->execute([$ip, $bannedUntil]);
             }
 

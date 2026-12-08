@@ -47,7 +47,8 @@ JSON API for mobile clients.
 
    Edit `.env` and set the database credentials, `APP_URL`, a `JWT_SECRET` of at
    least 32 characters, a strong `MOBILE_APP_KEY`, and the trusted
-   `CORS_ALLOWED_ORIGINS`.
+   `CORS_ALLOWED_ORIGINS`. The installer reads the database settings from this
+   file as the single source of truth.
 
 3. Create an empty MySQL database, for example:
 
@@ -66,9 +67,10 @@ JSON API for mobile clients.
    requests to `public/` on shared hosting.
 
 5. Open `http://127.0.0.1:8000/install.php` and follow the setup wizard. The
-   installer creates the required tables, stores the database configuration, and
-   creates the first admin account. Once installation finishes, the
-   `installed.lock` file prevents the installer from running again.
+   installer reads the database settings from `.env`, creates the required
+   tables, and creates the first admin account. It never writes `config.php` or
+   displays `DB_PASS`. Once installation finishes, the `installed.lock` file
+   prevents the installer from running again.
 
 6. Make sure the web server can write to:
 
@@ -97,7 +99,8 @@ Then open `http://localhost:8080/install.php`.
 Notes:
 
 - The image deliberately does **not** copy `.env`; mount it at runtime or provide
-  the variables through your platform's secret manager.
+  the variables through your platform's secret manager. The installer reads
+  `.env` as the single source of truth and does not modify it.
 - If MySQL runs on the Docker host, set `DB_HOST` to an address reachable from
   the container (`host.docker.internal` on Docker Desktop, or the host gateway
   address on Linux).
@@ -130,6 +133,8 @@ Optional database TLS settings:
 ## Security Notes
 
 - Never commit `.env`. It is ignored by Git; use `.env.example` as the template.
+- Database credentials live only in `.env`; the installer never writes them to
+  `config.php` or renders `DB_PASS`.
 - `JWT_SECRET` must be at least 32 characters. The application refuses to sign or
   validate tokens otherwise.
 - `MOBILE_APP_KEY` has no default. The mobile API returns HTTP 500 if it is not
