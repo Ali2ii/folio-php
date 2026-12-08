@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-The project is actively maintained on the latest release line. Security fixes are
+folio-php is actively maintained on the latest release line. Security fixes are
 provided for the versions listed below.
 
 | Version | Supported |

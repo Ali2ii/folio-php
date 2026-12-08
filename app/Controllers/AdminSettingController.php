@@ -39,7 +39,6 @@ class AdminSettingController
             exit;
         }
 
-        // 1. جمع‌آوری داده‌های متنی
         $data = [
             'hero_name' => $_POST['hero_name'] ?? '',
             'hero_title' => $_POST['hero_title'] ?? '',
@@ -58,7 +57,6 @@ class AdminSettingController
             'google_verification' => $_POST['google_verification'] ?? '',
         ];
 
-        // پردازش آیکون‌ها
         $iconKeys = $_POST['icon_keys'] ?? [];
         $iconValues = $_POST['icon_values'] ?? [];
         $iconMap = [];
@@ -71,7 +69,6 @@ class AdminSettingController
         }
         $data['tech_icon_map'] = json_encode($iconMap);
 
-        // پردازش وضعیت‌های سفارشی
         if (!empty($_POST['new_custom_status'])) {
             $currentSettings = $model->getAll();
             $existingCustoms = json_decode($currentSettings['custom_statuses'] ?? '[]', true);
@@ -82,7 +79,6 @@ class AdminSettingController
                 'color' => $_POST['new_custom_color'] ?? 'purple'
             ];
             
-            // جلوگیری از تکراری بودن
             $exists = false;
             foreach ($existingCustoms as $c) {
                 $cText = is_array($c) ? $c['text'] : $c;
@@ -96,7 +92,6 @@ class AdminSettingController
             }
         }
 
-        // 2. پردازش آپلود فایل (با نمایش خطا)
         $files = ['hero_bg_image', 'favicon', 'default_og_image'];
         $uploadErrors = [];
 
@@ -111,14 +106,12 @@ class AdminSettingController
             }
         }
 
-        // اگر خطای آپلود داشتیم، متوقف شو و ارور بده
         if (!empty($uploadErrors)) {
             $_SESSION['flash_error'] = implode('<br>', $uploadErrors);
             header('Location: /admin/settings');
             exit;
         }
 
-        // 3. ذخیره در دیتابیس
         try {
             if ($model->update($data)) {
                 $_SESSION['flash_success'] = 'Settings updated successfully.';

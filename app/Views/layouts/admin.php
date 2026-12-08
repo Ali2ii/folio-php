@@ -5,14 +5,12 @@ use App\Models\Setting;
 
 Security::startSecureSession();
 
-// >>> اصلاح شد: استفاده از نام جدید متد <<<
 $csrf = Security::generateCsrfToken();
 
-// دریافت تنظیمات
 $settingsModel = new Setting();
 $settings = $settingsModel->getAll();
 $favicon = $settings['favicon'] ?? '';
-$siteName = $settings['site_name'] ?? 'Nexus Admin';
+$siteName = $settings['site_name'] ?? 'folio-php Admin';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -54,9 +52,9 @@ $siteName = $settings['site_name'] ?? 'Nexus Admin';
         <div class="flex items-center gap-8">
             <a href="/admin/projects" class="text-xl font-bold tracking-tighter text-white flex items-center gap-2">
                 <div class="w-8 h-8 rounded bg-gradient-to-br from-neon to-purple-600 flex items-center justify-center">
-                    <span class="font-mono text-xs">N</span>
+                    <span class="font-mono text-xs">F</span>
                 </div>
-                NEXUS<span class="text-gray-600">ADMIN</span>
+                folio-php<span class="text-gray-600"> admin</span>
             </a>
             <div class="hidden md:flex gap-1">
                 <a href="/admin/projects" class="nav-link px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition">Dashboard</a>

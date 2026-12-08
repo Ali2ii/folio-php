@@ -2,9 +2,9 @@
     <div class="flex items-center justify-between mb-8">
         <div>
             <h1 class="text-3xl font-bold text-white flex items-center gap-2">
-                <i class="ph ph-heartbeat text-neon"></i> Smart Database Health
+                <i class="ph ph-heartbeat text-neon"></i> Database Health
             </h1>
-            <p class="text-gray-400 text-sm mt-1">Intelligent schema analysis and migration tool.</p>
+            <p class="text-gray-400 text-sm mt-1">Schema analysis and migration tool.</p>
         </div>
         <a href="/admin/dashboard" class="text-sm text-gray-400 hover:text-white flex items-center gap-2 transition">
             <i class="ph ph-arrow-left"></i> Back
@@ -13,8 +13,8 @@
 
     <?php if (!empty($message)): ?>
         <div class="p-4 mb-6 rounded-xl border flex items-center gap-3 animate-fade-in
-            <?= str_contains($message, '✅') ? 'bg-green-500/10 border-green-500/30 text-green-400' : 'bg-red-500/10 border-red-500/30 text-red-400' ?>">
-            <i class="ph <?= str_contains($message, '✅') ? 'ph-check-circle' : 'ph-warning-circle' ?> text-xl"></i>
+            <?= str_contains($message, 'Fix applied successfully') ? 'bg-green-500/10 border-green-500/30 text-green-400' : 'bg-red-500/10 border-red-500/30 text-red-400' ?>">
+            <i class="ph <?= str_contains($message, 'Fix applied successfully') ? 'ph-check-circle' : 'ph-warning-circle' ?> text-xl"></i>
             <?= $message ?>
         </div>
     <?php endif; ?>
@@ -71,7 +71,6 @@
                                     <div class="space-y-4">
                                 <?php if (!empty($topPages)): ?>
                                     <?php foreach ($topPages as $page):
-                                        // استفاده از page_url با پشتیبانی از مقدار پیش‌فرض
                                         $url = $page['page_url'] ?? ($page['url'] ?? '/');
                                     ?>
                                         <div class="group">
@@ -93,13 +92,13 @@
                                 <?php else: ?>
                                     <p class="text-sm text-gray-500">No data yet.</p>
                                 <?php endif; ?>
-                        </div>>
+                        </div>
                     <?php endif; ?>
 
                     <div>
                         <h4 class="text-white font-bold text-lg mb-1 flex items-center gap-2">
                             <?php if ($issue['type'] === 'RENAME_NEEDED'): ?>
-                                <span class="text-blue-400">Smart Migration Available</span>
+                                <span class="text-blue-400">Migration Available</span>
                             <?php else: ?>
                                 <?= ucwords(str_replace('_', ' ', strtolower($issue['type']))) ?>
                             <?php endif; ?>
@@ -145,10 +144,10 @@
 </div>
 
 <div class="mt-8 text-xs text-gray-500 font-mono bg-black/20 p-4 rounded-lg border border-white/5">
-    <strong class="text-gray-400 block mb-2">How Intelligence Works:</strong>
+    <strong class="text-gray-400 block mb-2">How Schema Checks Work:</strong>
     <ul class="list-disc list-inside space-y-1 ml-1">
         <li>Scans <code>database/schemas/*.php</code> vs Database.</li>
-        <li><span class="text-blue-400">Smart Rename:</span> Detects if a column was renamed in code (preserves data).</li>
+        <li><span class="text-blue-400">Rename Detection:</span> Detects if a column was renamed in code (preserves data).</li>
         <li><span class="text-orange-400">Missing Column:</span> Adds new columns safely.</li>
         <li><span class="text-red-400">Missing Table:</span> Creates tables if they don't exist.</li>
     </ul>

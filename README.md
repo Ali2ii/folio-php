@@ -1,9 +1,9 @@
-# php_pro
+# folio-php
 
-A lightweight portfolio and content-management application built with plain PHP,
-MySQL, and Apache. It ships with a public project showcase, an admin dashboard,
-basic visitor analytics, SEO support, and a token-protected JSON API for mobile
-clients.
+folio-php is a lightweight portfolio and content-management application built
+with plain PHP, MySQL, and Apache. It ships with a public project showcase, an
+admin dashboard, basic visitor analytics, SEO support, and a token-protected
+JSON API for mobile clients.
 
 ## Features
 
@@ -35,8 +35,8 @@ clients.
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/Ali2ii/php_pro.git
-   cd php_pro
+   git clone https://github.com/Ali2ii/folio-php.git
+   cd folio-php
    ```
 
 2. Create your local environment file:
@@ -81,7 +81,7 @@ clients.
 Build the image:
 
 ```bash
-docker build -t php-portfolio .
+docker build -t folio-php .
 ```
 
 Run it with your environment file mounted read-only:
@@ -89,7 +89,7 @@ Run it with your environment file mounted read-only:
 ```bash
 docker run --rm -p 8080:80 \
   -v "$(pwd)/.env:/var/www/html/.env:ro" \
-  php-portfolio
+  folio-php
 ```
 
 Then open `http://localhost:8080/install.php`.

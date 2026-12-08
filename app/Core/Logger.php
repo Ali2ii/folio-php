@@ -7,7 +7,6 @@ class Logger
 
     public static function log($message, $level = 'ERROR')
     {
-        // مطمئن شو پوشه وجود دارد
         if (!file_exists(dirname(self::$logFile))) {
             mkdir(dirname(self::$logFile), 0777, true);
         }
@@ -15,7 +14,6 @@ class Logger
         $date = date('Y-m-d H:i:s');
         $formattedMessage = "[$date] [$level] $message" . PHP_EOL;
 
-        // افزودن به انتهای فایل (Append)
         file_put_contents(self::$logFile, $formattedMessage, FILE_APPEND);
     }
 

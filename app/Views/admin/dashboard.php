@@ -1,5 +1,4 @@
 <?php
-// اضافه کردن کلاس Security برای جلوگیری از ارور
 use App\Core\Security;
 use App\Core\App;
 ?>
@@ -65,16 +64,13 @@ use App\Core\App;
         <div class="space-y-4">
             <?php if (!empty($topPages)): ?>
                 <?php foreach ($topPages as $page): 
-                    // تعیین آدرس نهایی با بررسی هر دو حالت ممکن
                     $finalUrl = $page['page_url'] ?? ($page['url'] ?? '/');
-                    // اطمینان از اینکه خالی نیست
                     if (empty($finalUrl)) $finalUrl = '/';
                 ?>
                 <div class="group">
                     <div class="flex justify-between text-sm mb-1">
                         <span class="text-gray-300 truncate w-3/4" title="<?= htmlspecialchars($finalUrl) ?>">
                             <?php 
-                                // استخراج مسیر از URL (مثلاً /project/test به جای http://domain/project/test)
                                 $path = parse_url($finalUrl, PHP_URL_PATH);
                                 echo htmlspecialchars($path ?: $finalUrl); 
                             ?>
@@ -290,18 +286,15 @@ use App\Core\App;
 </script>
 
 <?php
-// تابع کمکی اصلاح شده برای نمایش زمان نسبی (سازگار با PHP 8.2+)
 function time_elapsed_string($datetime, $full = false)
 {
     $now = new DateTime;
     $ago = new DateTime($datetime);
     $diff = $now->diff($ago);
 
-    // محاسبه هفته به صورت جداگانه (چون DateInterval خاصیت w ندارد)
     $weeks = floor($diff->d / 7);
     $days = $diff->d - ($weeks * 7);
 
-    // تعریف مقادیر
     $string = [
         'y' => ['val' => $diff->y, 'unit' => 'year'],
         'm' => ['val' => $diff->m, 'unit' => 'month'],

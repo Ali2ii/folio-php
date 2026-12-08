@@ -4,7 +4,6 @@ namespace App\Controllers\Api\V1;
 class ConnectionController extends ApiBaseController {
     
     public function index() {
-        // تست اتصال و نمایش اطلاعات سرور
         $info = [
             'server_time' => date('Y-m-d H:i:s'),
             'api_version' => 'v1',
@@ -12,6 +11,6 @@ class ConnectionController extends ApiBaseController {
             'status' => 'active'
         ];
 
-        return $this->successResponse($info, "اتصال به API برقرار است.");
+        return $this->successResponse($info, "API connection is active.");
     }
 }

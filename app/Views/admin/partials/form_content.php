@@ -70,14 +70,12 @@ if (!empty($project['tech_stack'] ?? '')) { $techStackVal = (string)$project['te
 </form>
 
 <script>
-// Slug auto-generate
 const titleEl = document.getElementById('title');
 const slugEl = document.getElementById('slug');
 function slugify(str){return str.toString().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').replace(/--+/g,'-')}
 titleEl?.addEventListener('input',()=>{ if(!slugEl.dataset.touched){ slugEl.value = slugify(titleEl.value); }});
 slugEl?.addEventListener('input',()=>{ slugEl.dataset.touched = '1'; });
 
-// Tags input
 (function(){
   const container = document.getElementById('tags');
   const input = document.getElementById('tags-input');
@@ -110,7 +108,6 @@ slugEl?.addEventListener('input',()=>{ slugEl.dataset.touched = '1'; });
   render();
 })();
 
-// Drag and drop
 (function(){
   const dz = document.getElementById('dropzone');
   const input = document.getElementById('image');

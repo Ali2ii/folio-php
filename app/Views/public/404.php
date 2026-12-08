@@ -1,7 +1,6 @@
 <?php 
 http_response_code(404);
 use App\Models\Setting;
-// تلاش برای دریافت فاوآیکون (ممکن است دیتابیس در شرایط بحرانی در دسترس نباشد، پس try-catch می‌گذاریم)
 $favicon = '';
 try {
     $settings = (new Setting())->getAll();
@@ -71,7 +70,6 @@ try {
         lines.forEach((line, index) => {
             setTimeout(() => {
                 const p = document.createElement('div');
-                // آخرین خط را قرمز و گلیچ‌دار کن
                 if (index === lines.length - 1) {
                     p.className = "text-red-500 font-bold glitch text-lg mt-4";
                     p.innerText = ">> " + line;
@@ -80,13 +78,12 @@ try {
                 }
                 consoleDiv.appendChild(p);
                 
-                // نمایش گزینه‌ها بعد از آخرین خط
                 if (index === lines.length - 1) {
                     actionsDiv.classList.remove('hidden');
                     setTimeout(() => actionsDiv.classList.remove('opacity-0'), 100);
                 }
             }, delay);
-            delay += Math.random() * 600 + 200; // تاخیر تصادفی برای حس واقعی‌تر
+            delay += Math.random() * 600 + 200;
         });
     </script>
 </body>

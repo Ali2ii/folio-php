@@ -18,10 +18,8 @@ class SeoController
         echo '<?xml version="1.0" encoding="UTF-8"?>';
         echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 
-        // 1. صفحه اصلی
         echo "<url><loc>$baseUrl/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>";
 
-        // 2. صفحات پروژه‌ها
         foreach ($projects as $p) {
             $url = $baseUrl . '/project/' . $p['id'];
             $date = date('Y-m-d', strtotime($p['updated_at'] ?? $p['created_at']));

@@ -18,7 +18,6 @@ class Setting
     public function getAll(): array
     {
         try {
-            // دریافت اولین ردیف تنظیمات
             $stmt = $this->db->query("SELECT * FROM settings LIMIT 1");
             return $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
         } catch (\Exception $e) {
@@ -28,7 +27,6 @@ class Setting
 
     public function update(array $data): bool
     {
-        // لیست فیلدهای مجاز که در دیتابیس وجود دارند
         $fields = [
             'hero_name', 'hero_title', 'hero_bio', 'hero_status',
             'home_tech_stack', 'stats_number', 'stats_title', 'stats_desc',
@@ -57,21 +55,16 @@ class Setting
             $stmt = $this->db->prepare($sql);
             $stmt->execute($params);
             
-            // اگر هیچ ردیفی آپدیت نشد (شاید جدول خالی است)، یک ردیف بساز
             if ($stmt->rowCount() === 0) {
                 $count = $this->db->query("SELECT COUNT(*) FROM settings")->fetchColumn();
                 if ($count == 0) {
-                   // ساخت ردیف اولیه در صورت خالی بودن جدول
                    $this->db->exec("INSERT INTO settings (site_name) VALUES ('My Portfolio')");
-                   // تلاش مجدد برای آپدیت
                    $stmt->execute($params);
                 }
             }
             return true;
         } catch (\Exception $e) {
-            // ثبت خطا در لاگ سرور
             error_log("Settings Update Error: " . $e->getMessage());
-            // خطا را به کنترلر برمی‌گردانیم تا نمایش دهد
             throw $e;
         }
     }

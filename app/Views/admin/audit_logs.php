@@ -68,7 +68,6 @@
                                         <?php 
                                             $payload = json_decode($log['input_payload'], true);
                                             if ($payload) {
-                                                // فرمت زیبا برای جیسون
                                                 echo nl2br(htmlspecialchars(json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)));
                                             } else {
                                                 echo htmlspecialchars($log['input_payload']);

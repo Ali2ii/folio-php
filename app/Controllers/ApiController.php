@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\Project;
-use App\Models\Setting; // اضافه شده
+use App\Models\Setting;
 
 final class ApiController
 {
@@ -17,7 +17,7 @@ final class ApiController
 
             echo json_encode([
                 'status' => 'success',
-                'profile' => $sModel->getAll(), // اضافه کردن تنظیمات به API
+                'profile' => $sModel->getAll(),
                 'projects' => $pModel->getAll()
             ], JSON_UNESCAPED_UNICODE);
             

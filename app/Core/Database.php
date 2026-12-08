@@ -11,7 +11,6 @@ class Database
 
     private function __construct()
     {
-        // لود کردن تنظیمات
         $configPath = __DIR__ . '/../../config.php';
         if (!file_exists($configPath)) {
             $this->handleError("Config file missing at: $configPath");
@@ -47,7 +46,6 @@ class Database
         }
     }
 
-    // مدیریت خطای هوشمند (JSON برای API، HTML برای وب)
     private function handleError($message) {
         $isApi = strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false;
 
@@ -58,7 +56,7 @@ class Database
             exit;
         } else {
             die("<div style='background:#fee2e2; color:#991b1b; padding:20px; font-family:sans-serif; border:2px solid #ef4444; border-radius:8px;'>
-                <h2>🚨 System Error</h2>
+                <h2>System Error</h2>
                 <p>$message</p>
             </div>");
         }

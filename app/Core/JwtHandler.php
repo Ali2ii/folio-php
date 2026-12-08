@@ -3,16 +3,11 @@ namespace App\Core;
 
 class JwtHandler {
     
-    // الگوریتم رمزنگاری
     private const ALG = 'HS256';
 
-    /**
-     * ساخت توکن جدید
-     */
     public static function generate(array $payload): string {
         $header = json_encode(['typ' => 'JWT', 'alg' => self::ALG]);
         
-        // افزودن زمان انضا (مثلاً 24 ساعت)
         $payload['iat'] = time();
         $payload['exp'] = time() + (24 * 60 * 60); 
 
@@ -24,31 +19,23 @@ class JwtHandler {
         return $base64Header . "." . $base64Payload . "." . $signature;
     }
 
-    /**
-     * اعتبارسنجی توکن
-     */
     public static function validate(string $token): ?array {
         $parts = explode('.', $token);
         if (count($parts) !== 3) return null;
 
         [$header, $payload, $signature] = $parts;
 
-        // 1. چک کردن امضا
         $validSignature = self::sign($header . "." . $payload);
         if (!hash_equals($validSignature, $signature)) return null;
 
-        // 2. دیکود کردن دیتا
         $data = json_decode(self::base64UrlDecode($payload), true);
         
-        // 3. چک کردن انقضا
         if (isset($data['exp']) && $data['exp'] < time()) {
-            return null; // توکن منقضی شده
+            return null;
         }
 
         return $data;
     }
-
-    // --- توابع کمکی ---
 
     private static function sign(string $data): string {
         $secret = $_ENV['JWT_SECRET'] ?? '';

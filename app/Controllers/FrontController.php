@@ -8,15 +8,12 @@ use App\Models\Setting;
 
 class FrontController
 {
-    // پارامتر ورودی حالا شامل ['slug' => '...'] است
     public function show(array $params): void
     {
-        // دریافت اسلاگ از آدرس
         $slug = $params['slug'] ?? ''; 
         
         $model = new Project();
         
-        // >>> استفاده از متد جدید getBySlug <<<
         $project = $model->getBySlug($slug);
 
         if (!$project) {

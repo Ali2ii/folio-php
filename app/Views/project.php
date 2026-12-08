@@ -1,5 +1,4 @@
 <?php
-// استفاده از کلاس‌های هسته
 use App\Core\App;
 use App\Core\Security;
 use App\Core\SeoManager;
@@ -7,10 +6,8 @@ use App\Core\SeoManager;
 /** @var array $settings */
 $settings = $settings ?? [];
 
-// توابع کمکی برای امنیت
 $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-// پردازش استک تکنولوژی‌ها
 $stack = [];
 if (!empty($project['tech_stack'])) {
     $decoded = json_decode($project['tech_stack'], true);
@@ -19,12 +16,9 @@ if (!empty($project['tech_stack'])) {
         : array_filter(array_map('trim', explode(',', $project['tech_stack'])));
 }
 
-// انتخاب و اصلاح مسیر تصویر با تابع هوشمند App::image
 $rawImg = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?? '');
-$bgImage = !empty($rawImg) ? App::image($rawImg) : ''; // مسیر اصلاح شده
+$bgImage = !empty($rawImg) ? App::image($rawImg) : '';
 
-// راه‌اندازی سیستم سئو
-// مسیر فایل SeoManager را نسبت به این فایل (Views) پیدا می‌کنیم
 require_once __DIR__ . '/../Core/SeoManager.php';
 $seo = new SeoManager();
 ?>
@@ -188,7 +182,7 @@ $seo = new SeoManager();
     </main>
 
     <footer class="mt-20 border-t border-white/5 bg-black py-8 text-center text-xs text-gray-600 font-mono">
-        &copy; <?= date('Y') ?> <?= Security::e($settings['site_name'] ?? 'Portfolio') ?>. System Operational.
+        &copy; <?= date('Y') ?> <?= Security::e($settings['site_name'] ?? 'Portfolio') ?>. All rights reserved.
     </footer>
      <script src="/js/analytics.js" defer></script>
 </body>

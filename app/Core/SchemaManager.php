@@ -17,7 +17,6 @@ class SchemaManager
         $this->db = $pdo;
     }
 
-    // بررسی سلامت دیتابیس
     public function diagnose(): array
     {
         $issues = [];
@@ -28,23 +27,20 @@ class SchemaManager
             $table = $schema['table_name'];
             $definedCols = $schema['columns'];
 
-            // 1. آیا جدول وجود دارد؟
             if (!$this->tableExists($table)) {
                 $issues[] = [
                     'type' => 'MISSING_TABLE',
                     'table' => $table,
-                    'schema_file' => $file, // <--- این خط حیاتی است (مسیر فایل را ذخیره می‌کند)
+                    'schema_file' => $file,
                     'message' => "Table '$table' does not exist.",
                     'action' => 'create_table'
                 ];
                 continue;
             }
 
-            // دریافت ستون‌های فعلی دیتابیس
             $dbCols = $this->getDbColumns($table);
             $dbColNames = array_column($dbCols, 'Field');
 
-            // 2. بررسی ستون‌های گمشده
             foreach ($definedCols as $colName => $definition) {
                 if (!in_array($colName, $dbColNames)) {
                     if ($colName === 'page_url' && in_array('url', $dbColNames)) {
@@ -74,16 +70,13 @@ class SchemaManager
         return $issues;
     }
 
-    // اجرای اصلاحات
     public function fixIssue(array $issue): bool
     {
         try {
             if ($issue['action'] === 'create_table') {
-                // اصلاح باگ: استفاده از مسیر فایل واقعی به جای حدس زدن نام فایل
                 if (isset($issue['schema_file'])) {
                     $schema = require $issue['schema_file'];
                 } else {
-                    // حالت پشتیبان برای کدهای قدیمی
                     $schema = require __DIR__ . "/../../database/schemas/{$issue['table']}.php";
                 }
                 

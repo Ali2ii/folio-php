@@ -4,10 +4,9 @@ namespace App\Traits;
 trait ApiResponse {
 
     /**
-     * ارسال پاسخ موفقیت‌آمیز
-     * @param mixed $data داده‌های اصلی
-     * @param string|null $message پیام نمایشی
-     * @param int $statusCode کد وضعیت HTTP
+     * @param mixed $data
+     * @param string|null $message
+     * @param int $statusCode
      */
     protected function successResponse($data = null, $message = null, $statusCode = 200) {
         $this->setHeaders($statusCode);
@@ -23,10 +22,9 @@ trait ApiResponse {
     }
 
     /**
-     * ارسال پاسخ خطا
-     * @param string $message پیام خطا
-     * @param int $statusCode کد وضعیت HTTP
-     * @param mixed $errorCode کد داخلی خطا برای دیباگ
+     * @param string $message
+     * @param int $statusCode
+     * @param mixed $errorCode
      */
     protected function errorResponse($message, $statusCode = 400, $errorCode = null) {
         $this->setHeaders($statusCode);
@@ -41,13 +39,9 @@ trait ApiResponse {
         exit;
     }
 
-    /**
-     * تنظیم هدرهای ضروری
-     */
     private function setHeaders($statusCode) {
         http_response_code($statusCode);
         header('Content-Type: application/json; charset=utf-8');
-        // تنظیمات امنیتی هدرها
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
     }

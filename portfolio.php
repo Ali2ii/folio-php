@@ -5,35 +5,26 @@
 use App\Core\App;
 use App\Core\SeoManager;
 
-// اطمینان از وجود متغیرها
 $projects = $projects ?? [];
 $settings = $settings ?? [];
 
-// لود سیستم سئو
 require_once __DIR__ . '/app/Core/SeoManager.php';
 $seo = new SeoManager();
 
-// --- توابع کمکی ---
 $s = function($key) use ($settings) {
     return htmlspecialchars((string)($settings[$key] ?? ''), ENT_QUOTES, 'UTF-8');
 };
 $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-// --- 1. پردازش Tech Stack و آیکون‌ها ---
 $homeStack = [];
-// بررسی می‌کنیم آیا در تنظیمات چیزی ذخیره شده است؟
 if (!empty($settings['home_tech_stack'])) {
-    // اگر بود، آن را از حالت متن (CSV) به آرایه تبدیل کن
     $homeStack = array_map('trim', explode(',', $settings['home_tech_stack']));
 } else {
-    // اگر نبود، این پیش‌فرض‌ها را نمایش بده
     $homeStack = ['Python', 'FastAPI', 'Flutter', 'AI / DL', 'Linux', 'Docker', 'PostgreSQL'];
 }
 
-// لیست آیکون‌ها را از تنظیمات می‌خوانیم (JSON)
 $iconMap = json_decode($settings['tech_icon_map'] ?? '[]', true);
 if (empty($iconMap)) {
-    // آیکون‌های پیش‌فرض
     $iconMap = [
         'python' => 'ph-snake', 'react' => 'ph-atom', 'docker' => 'ph-docker-logo', 
         'linux' => 'ph-linux-logo', 'php' => 'ph-file-php', 'js' => 'ph-file-js',
@@ -41,12 +32,10 @@ if (empty($iconMap)) {
     ];
 }
 
-// --- 2. پردازش وضعیت کاری (Status & Colors) ---
 $statusText = $s('hero_status') ?: 'AVAILABLE FOR WORK';
 
-// پیدا کردن رنگ برای وضعیت‌های کاستوم
 $savedCustoms = json_decode($settings['custom_statuses'] ?? '[]', true);
-$customColorKey = 'purple'; // پیش‌فرض کاستوم
+$customColorKey = 'purple';
 if (is_array($savedCustoms)) {
     foreach ($savedCustoms as $item) {
         $itemText = is_array($item) ? ($item['text'] ?? '') : $item;
@@ -57,7 +46,6 @@ if (is_array($savedCustoms)) {
     }
 }
 
-// تعیین کلاس‌های رنگی
 $statusColor = match($statusText) {
     'AVAILABLE FOR WORK' => 'text-neonGreen',
     'BUSY / DO NOT DISTURB' => 'text-red-400',
@@ -86,7 +74,6 @@ $dotColor = match($statusText) {
     }
 };
 
-// --- 3. تصویر پس‌زمینه کارت اصلی ---
 $heroBg = !empty($settings['hero_bg_image']) ? App::image($settings['hero_bg_image']) : '';
 ?>
 <!DOCTYPE html>
@@ -185,10 +172,8 @@ $heroBg = !empty($settings['hero_bg_image']) ? App::image($settings['hero_bg_ima
                 
                 <div class="flex flex-wrap gap-2 content-start">
                     <?php foreach ($homeStack as $tech): 
-                        // منطق پیدا کردن آیکون مناسب
-                        $iconClass = 'ph-check-circle'; // آیکون پیش‌فرض
+                        $iconClass = 'ph-check-circle';
                         foreach ($iconMap as $keyword => $cls) {
-                            // جستجوی کلمه کلیدی در نام تکنولوژی (مثلاً جستجوی 'python' در 'Advanced Python')
                             if (stripos($tech, $keyword) !== false) {
                                 $iconClass = $cls;
                                 break;

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: php-portfolio
+    name: folio-php
     env: docker
     plan: free
     dockerfilePath: ./Dockerfile

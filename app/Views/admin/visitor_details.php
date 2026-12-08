@@ -25,7 +25,7 @@ function formatDuration($sec) {
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <div class="bg-white/5 border border-white/10 p-5 rounded-xl flex items-center gap-4">
             <div class="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 text-2xl">
-                🌍
+                <i class="ph ph-globe"></i>
             </div>
             <div>
                 <div class="text-gray-400 text-xs uppercase tracking-wider">Location</div>

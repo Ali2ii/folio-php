@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in improving `php_pro`. This guide explains how to
+Thanks for your interest in improving `folio-php`. This guide explains how to
 prepare a change and submit a pull request.
 
 ## Before You Start
@@ -16,8 +16,8 @@ prepare a change and submit a pull request.
 2. Clone your fork:
 
    ```bash
-   git clone https://github.com/<your-username>/php_pro.git
-   cd php_pro
+   git clone https://github.com/<your-username>/folio-php.git
+   cd folio-php
    ```
 
 3. Create a feature branch from `main`:
@@ -44,10 +44,10 @@ php -S 127.0.0.1:8000 -t public
 If you use Docker:
 
 ```bash
-docker build -t php-portfolio .
+docker build -t folio-php .
 docker run --rm -p 8080:80 \
   -v "$(pwd)/.env:/var/www/html/.env:ro" \
-  php-portfolio
+  folio-php
 ```
 
 ## Tests and Checks

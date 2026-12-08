@@ -29,7 +29,6 @@ class Project
         return $result ?: null;
     }
 
-    // >>> متد جدید: پیدا کردن با اسلاگ <<<
     public function getBySlug(string $slug): ?array
     {
         $stmt = $this->db->prepare("SELECT * FROM projects WHERE slug = :slug LIMIT 1");
@@ -38,7 +37,6 @@ class Project
         return $result ?: null;
     }
 
-    // >>> متد جدید: چک کردن تکراری بودن اسلاگ <<<
     public function isSlugTaken(string $slug, ?int $excludeId = null): bool
     {
         $sql = "SELECT COUNT(*) FROM projects WHERE slug = :slug";

@@ -2,12 +2,10 @@
 use App\Core\Security;
 use App\Core\App;
 
-// تشخیص حالت ویرایش
 $isEdit = !empty($project['id']);
 $actionUrl = $isEdit ? '/admin/projects/edit/' . $project['id'] : '/admin/projects/create';
 $btnText = $isEdit ? 'Update Project' : 'Create Project';
 
-// تعیین تصویر فعلی
 $currentImg = !empty($project['image']) ? $project['image'] : ($project['image_path'] ?? '');
 $displayImg = !empty($currentImg) ? App::image($currentImg) : '';
 $hasImage = !empty($displayImg);

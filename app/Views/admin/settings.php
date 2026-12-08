@@ -2,7 +2,6 @@
 use App\Core\Security; 
 use App\Core\App;
 
-// لیست‌ها و متغیرهای کمکی
 $defaultStatuses = [
     'AVAILABLE FOR WORK' => 'text-green-400 border-green-500/50 bg-green-500/10',
     'BUSY / DO NOT DISTURB' => 'text-red-400 border-red-500/50 bg-red-500/10',
@@ -142,7 +141,7 @@ if (!is_array($iconMap)) $iconMap = [];
                 <div>
                     <label class="block text-xs font-mono text-gray-400 mb-2 uppercase flex justify-between">
                         <span>Home Tech Stack (Display List)</span>
-                        <span class="text-[10px] text-green-400 opacity-0 transition-opacity duration-300" id="sync-badge">✓ Synced to Icons</span>
+                        <span class="text-[10px] text-green-400 opacity-0 transition-opacity duration-300" id="sync-badge">Synced to Icons</span>
                     </label>
                     <input type="text" name="home_tech_stack" id="home_tech_stack" value="<?= Security::e($settings['home_tech_stack'] ?? '') ?>" 
                         class="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2 text-white focus:border-neon focus:outline-none font-mono text-sm"
@@ -287,7 +286,7 @@ if (!is_array($iconMap)) $iconMap = [];
         });
 
         if (addedCount > 0) {
-            badge.textContent = `✓ Added ${addedCount} new items to mapping`;
+            badge.textContent = `Added ${addedCount} new items to mapping`;
             badge.classList.remove('opacity-0');
             setTimeout(() => badge.classList.add('opacity-0'), 3000);
         }

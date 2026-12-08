@@ -1,5 +1,4 @@
 <?php
-// public/install.php - نسخه ۴ (نصب‌کننده جامع)
 declare(strict_types=1);
 session_start();
 
@@ -7,10 +6,9 @@ $baseDir = __DIR__ . '/../';
 $configFile = $baseDir . 'config.php';
 $lockFile = $baseDir . 'installed.lock';
 
-// 🔒 بررسی قفل امنیتی
 if (file_exists($lockFile)) {
     die('<div style="font-family:sans-serif;text-align:center;padding:50px;color:#e11d48;background:#0f172a;height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;">
-        <h1 style="font-size:3rem;margin-bottom:10px;">System Locked 🔒</h1>
+        <h1 style="font-size:3rem;margin-bottom:10px;">System Locked</h1>
         <p style="color:#94a3b8;">The application is already installed.</p>
         <p style="color:#64748b;font-size:0.9rem;">To reinstall, delete the <code>installed.lock</code> file in the root directory.</p>
         <a href="/admin/login" style="margin-top:20px;text-decoration:none;color:#38bdf8;border:1px solid #38bdf8;padding:10px 20px;border-radius:5px;">Go to Admin Panel</a>
@@ -21,10 +19,8 @@ $step = $_GET['step'] ?? '1';
 $error = '';
 $success = '';
 
-// --- پردازش فرم‌ها ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
-    // 🟢 مرحله ۱: اتصال دیتابیس
     if ($step == '1') {
         $host = $_POST['host'] ?? '127.0.0.1';
         $port = $_POST['port'] ?? '3306';
@@ -33,14 +29,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pass = $_POST['pass'] ?? '';
 
         try {
-            // تست اتصال
             $dsn = "mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4";
             $pdo = new PDO($dsn, $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
             
-            // ذخیره در سشن برای مرحله بعد
             $_SESSION['db_config'] = compact('host', 'port', 'name', 'user', 'pass');
             
-            // ساخت فایل کانفیگ (مقادیر ورودی هرگز مستقیم داخل کد PHP قرار نمی‌گیرند)
             $configContent = "<?php\nreturn [\n"
                 . "    'DB_HOST' => " . var_export((string)$host, true) . ",\n"
                 . "    'DB_PORT' => " . (int)$port . ",\n"
@@ -54,19 +47,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header("Location: ?step=2");
             exit;
         } catch (PDOException $e) {
-            $error = "❌ Database Connection Failed: " . $e->getMessage();
+            $error = "Database Connection Failed: " . $e->getMessage();
             if (str_contains($e->getMessage(), "Unknown database")) {
-                $error .= "<br>💡 Tip: Please create the database <b>'$name'</b> in phpMyAdmin first.";
+                $error .= "<br>Tip: Please create the database <b>'$name'</b> in phpMyAdmin first.";
             }
         }
     }
 
-    // 🟢 مرحله ۲: اطلاعات ادمین و سایت
     if ($step == '2') {
         $adminUser = $_POST['username'] ?? '';
         $adminPass = $_POST['password'] ?? '';
         
-        // اطلاعات سایت (اختیاری ولی توصیه شده)
         $siteData = [
             'hero_name' => $_POST['hero_name'] ?? 'My Name',
             'hero_title' => $_POST['hero_title'] ?? 'Full-Stack Developer',
@@ -83,7 +74,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $dsn = "mysql:host={$db['host']};port={$db['port']};dbname={$db['name']};charset=utf8mb4";
                 $pdo = new PDO($dsn, $db['user'], $db['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 
-                // 1. ساخت جدول ادمین‌ها
                 $pdo->exec("CREATE TABLE IF NOT EXISTS admins (
                     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                     username VARCHAR(50) UNIQUE NOT NULL,
@@ -91,7 +81,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
-                // 2. ساخت جدول تنظیمات (استاندارد جدید)
                 $pdo->exec("CREATE TABLE IF NOT EXISTS settings (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     site_name VARCHAR(255) NULL,
@@ -122,7 +111,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
-                // 3. ساخت سایر جداول (خالی)
                 $pdo->exec("CREATE TABLE IF NOT EXISTS projects (
                     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                     title VARCHAR(255) NOT NULL,
@@ -152,13 +140,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
-                // 4. ثبت ادمین
                 $hash = password_hash($adminPass, PASSWORD_DEFAULT);
                 $stmt = $pdo->prepare("INSERT INTO admins (username, password_hash) VALUES (:u, :p)");
                 $stmt->execute([':u' => $adminUser, ':p' => $hash]);
 
-                // 5. ثبت تنظیمات اولیه
-                // ابتدا بررسی می‌کنیم که جدول خالی باشد
                 $count = $pdo->query("SELECT COUNT(*) FROM settings")->fetchColumn();
                 if ($count == 0) {
                     $stmtSet = $pdo->prepare("INSERT INTO settings 
@@ -173,7 +158,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]);
                 }
 
-                // 6. پایان نصب
                 file_put_contents($lockFile, "INSTALLED");
                 session_destroy();
                 header("Location: ?step=finish");

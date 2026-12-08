@@ -27,7 +27,6 @@
                     <?php if (!empty($visitors)): ?>
                         <?php foreach ($visitors as $v): 
                             $isOnline = isset($v['is_online']) && $v['is_online'] == 1;
-                            // اصلاح کلیدی: استفاده از page_url به جای url
                             $url = $v['page_url'] ?? ($v['url'] ?? '/');
                         ?>
                         <tr class="hover:bg-white/5 transition">
@@ -48,7 +47,6 @@
                             </td>
                             <td class="px-6 py-4 text-white truncate max-w-[200px]" title="<?= htmlspecialchars($url) ?>">
                                 <?php 
-                                    // جلوگیری از ارور Deprecated در parse_url
                                     $path = parse_url($url, PHP_URL_PATH);
                                     echo htmlspecialchars($path ?: $url); 
                                 ?>

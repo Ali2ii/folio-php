@@ -13,7 +13,6 @@ class AnalyticsController
             session_start();
         }
 
-        // نادیده گرفتن ادمین (برای تست واقعی حتما با مرورگر دیگر یا Incognito تست کنید)
         if (!empty($_SESSION['admin_id'])) {
             header('Content-Type: application/json');
             echo json_encode(['status' => 'skipped']);
@@ -33,14 +32,12 @@ class AnalyticsController
         $type = $data['type'] ?? 'view';
 
         if ($type === 'view') {
-            // >>> اصلاح کلیدها و دریافت اطلاعات <<<
             $visitData = [
                 'uuid' => $data['uuid'] ?? 'guest',
                 'url' => $data['url'] ?? '/',
                 'referrer' => $data['referrer'] ?? '',
                 'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
                 
-                // اصلاح نام کلیدها برای هماهنگی با مدل
                 'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '', 
                 'device_type' => $this->detectDevice()
             ];

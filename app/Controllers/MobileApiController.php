@@ -14,7 +14,6 @@ class MobileApiController
 
     public function __construct()
     {
-        // 1. Handle CORS preflight
         if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
             Security::setCorsHeaders();
             header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
@@ -26,7 +25,7 @@ class MobileApiController
         header('Content-Type: application/json');
         Security::setCorsHeaders();
 
-        // 2. The API key must be configured on the server (no fallback secret)
+        // The API key must come from the environment; there is no fallback secret.
         $this->apiKey = (string)($_ENV['MOBILE_APP_KEY'] ?? '');
 
         if ($this->apiKey === '') {
@@ -35,7 +34,7 @@ class MobileApiController
             exit;
         }
 
-        // 3. Validate the API key from the X-API-KEY header only
+        // Accept the API key from the X-API-KEY header only.
         $clientKey = $this->getHeader('X-API-KEY');
 
         if ($clientKey === '' || !hash_equals($this->apiKey, $clientKey)) {
@@ -44,7 +43,6 @@ class MobileApiController
             exit;
         }
 
-        // 4. Connect to the database
         $this->db = Database::getInstance();
         $this->auditor = new SecurityAuditor();
     }
@@ -105,23 +103,19 @@ class MobileApiController
     }
 
     /**
-     * ورود به سیستم (Login) - اصلاح شده برای جدول admins
      * POST /api/mobile/login
      */
     public function login()
     {
         $data = json_decode(file_get_contents('php://input'), true);
-        $username = $data['username'] ?? ''; // نام کاربری (ادمین)
+        $username = $data['username'] ?? '';
         $password = $data['password'] ?? '';
 
-        // >>> اصلاح مهم: استفاده از جدول admins به جای users <<<
         $stmt = $this->db->prepare("SELECT * FROM admins WHERE username = ? LIMIT 1");
         $stmt->execute([$username]);
         $admin = $stmt->fetch();
 
-        // >>> اصلاح مهم: استفاده از ستون password_hash <<<
         if ($admin && password_verify($password, $admin['password_hash'])) {
-            // تولید توکن JWT
             try {
                 $token = JwtHandler::generate([
                     'sub' => $admin['id'],
@@ -134,12 +128,11 @@ class MobileApiController
                 return;
             }
 
-            // ثبت لاگ
             $this->auditor->logEvent('ADMIN_LOGIN', 'INFO', ['user' => $username, 'status' => 'Success']);
 
             echo json_encode([
                 'status' => 'success',
-                'message' => 'Welcome Commander',
+                'message' => 'Authentication successful',
                 'token' => $token,
                 'user' => [
                     'name' => $admin['username'],
@@ -147,7 +140,6 @@ class MobileApiController
                 ]
             ]);
         } else {
-            // ثبت لاگ خطا
             $this->auditor->logEvent('LOGIN_FAILED', 'WARNING', ['user' => $username, 'ip' => $_SERVER['REMOTE_ADDR']]);
             
             http_response_code(401);
@@ -156,7 +148,6 @@ class MobileApiController
     }
 
     /**
-     * آمار داشبورد
      * GET /api/mobile/stats
      */
     public function getStats()
@@ -164,12 +155,11 @@ class MobileApiController
         $this->requireAuth();
 
         try {
-            // چک کردن اینکه جداول وجود دارند یا خیر تا ارور ندهد
             $attacks = 0;
             try {
                 $stmtAttacks = $this->db->query("SELECT COUNT(*) as c FROM security_audit_logs WHERE created_at >= NOW() - INTERVAL 24 HOUR AND severity = 'CRITICAL'");
                 $attacks = $stmtAttacks->fetch()['c'];
-            } catch (\Exception $e) { /* جدول هنوز ساخته نشده */ }
+            } catch (\Exception $e) {}
 
             $visitors = 0;
             try {
@@ -192,7 +182,6 @@ class MobileApiController
     }
 
     /**
-     * ترافیک زنده
      * GET /api/mobile/live-traffic
      */
     public function liveTraffic()
@@ -223,7 +212,6 @@ class MobileApiController
     }
 
     /**
-     * لاگ‌های امنیتی
      * GET /api/mobile/logs
      */
     public function getLogs()
@@ -245,7 +233,6 @@ class MobileApiController
     }
 
     /**
-     * مسدود کردن IP
      * POST /api/mobile/block-ip
      */
     public function blockIp()
@@ -274,8 +261,8 @@ class MobileApiController
                 $ins->execute([$ip, $bannedUntil]);
             }
 
-            $this->auditor->logEvent('MANUAL_BLOCK', 'CRITICAL', ['target_ip' => $ip, 'admin' => 'Eagle Eye App']);
-            echo json_encode(['status' => 'success', 'message' => "Target $ip neutralized."]);
+            $this->auditor->logEvent('MANUAL_BLOCK', 'CRITICAL', ['target_ip' => $ip, 'admin' => 'Mobile API']);
+            echo json_encode(['status' => 'success', 'message' => "IP $ip blocked."]);
 
         } catch (\Exception $e) {
             echo json_encode(['status' => 'error', 'message' => "DB Error: Table missing?"]);

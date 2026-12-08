@@ -6,7 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Database;
 use App\Core\Security;
-use App\Core\App; // اضافه کردن کلاس App برای آدرس‌دهی
+use App\Core\App;
 
 class AuthController
 {
@@ -18,7 +18,6 @@ class AuthController
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // 0. >>> نگهبان: بررسی بلاک بودن <<<
             $limiter = new \App\Core\RateLimiter();
 
             if ($limiter->isBlocked()) {
@@ -44,7 +43,6 @@ class AuthController
             $admin = $stmt->fetch();
 
             if ($admin && password_verify($password, $admin['password_hash'])) {
-                // موفقیت: پاک کردن سابقه بلاک
                 $limiter->clear();
 
                 session_regenerate_id(true);
@@ -53,14 +51,12 @@ class AuthController
                 header('Location: /admin/projects');
                 exit;
             } else {
-                // کد قبلی RateLimiter سر جای خودش بماند
                 $limiter->hit();
 
-                // >>> اضافه شده: ثبت در سیستم امنیتی <<<
                 (new \App\Core\SecurityAuditor())->logEvent(
                     'LOGIN_FAILED',
                     'WARNING',
-                    $_POST // نگران نباشید، پسورد در کلاس Auditor سانسور می‌شود
+                    $_POST
                 );
 
                 $_SESSION['flash_error'] = 'Invalid username or password.';
@@ -72,12 +68,10 @@ class AuthController
 
     public function logout(): void
     {
-        // خروج فقط با متد POST برای امنیت
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $csrf = $_POST['csrf'] ?? '';
             if (Security::validateCsrfToken($csrf)) {
                 session_destroy();
-                // شروع سشن جدید برای نمایش پیام
                 Security::startSecureSession();
                 $_SESSION['flash_success'] = 'Logged out successfully.';
                 header('Location: ' . App::url('admin/login'));
@@ -85,7 +79,6 @@ class AuthController
             }
         }
 
-        // اگر درخواست GET بود یا CSRF غلط بود
         header('Location: ' . App::url('admin/login'));
         exit;
     }

@@ -7,40 +7,29 @@ use App\Models\Project;
 use App\Models\Analytics;
 use App\Core\Security;
 
-// >>> FIX: لود دستی Trait برای رفع ارور در هاست‌های لینوکسی (InfinityFree) <<<
-// اگر این خط نباشد، ممکن است ارور Trait not found بگیرید
+// Manual include keeps the trait available on shared hosts with incomplete autoloading.
 require_once __DIR__ . '/../Traits/SecureFileUpload.php';
 
 class AdminProjectController
 {
-    // استفاده از Trait آپلود
     use \App\Traits\SecureFileUpload;
 
-    // 1. صفحه اصلی داشبورد (همراه با آمار و دیباگ)
     public function index(): void
     {
         try {
-            // دریافت پروژه‌ها
             $pModel = new Project();
             $projects = $pModel->getAll();
 
-            // دریافت آمار آنالیتیکس
-            // (اگر فایل Analytics.php آپلود نشده باشد، اینجا ارور می‌دهد که در catch گرفته می‌شود)
             $aModel = new Analytics();
             
-            // آمار کلی (کارت‌های بالا)
             $stats = $aModel->getGeneralStats();
             
-            // داده‌های نمودار
             $chartData = $aModel->getLast7DaysTraffic();
             
-            // صفحات پربازدید
             $topPages = $aModel->getTopPages();
             
-            // بازدیدکنندگان اخیر (جدول جدید - فقط ۵ نفر آخر)
             $recentVisitors = $aModel->getUniqueVisitors(5);
 
-            // آماده‌سازی داده برای نمودار Chart.js
             $chartLabels = [];
             $chartValues = [];
             foreach ($chartData as $row) {
@@ -51,7 +40,6 @@ class AdminProjectController
             $title = 'Dashboard & Analytics';
             $content = __DIR__ . '/../Views/admin/dashboard.php';
             
-            // بررسی وجود فایل ویو
             if (!file_exists($content)) {
                 throw new \Exception("View file not found: " . $content);
             }
@@ -59,9 +47,8 @@ class AdminProjectController
             require __DIR__ . '/../Views/layouts/admin.php';
 
         } catch (\Throwable $e) {
-            // >>> نمایش ارور به جای صفحه سفید <<<
             echo "<div style='background:#ef4444; color:white; padding:20px; font-family:sans-serif; margin:20px; border-radius:10px;'>";
-            echo "<h1 style='margin-top:0'>🚨 Error Occurred!</h1>";
+            echo "<h1 style='margin-top:0'>Error Occurred!</h1>";
             echo "<strong>Message:</strong> " . $e->getMessage() . "<br>";
             echo "<strong>File:</strong> " . $e->getFile() . "<br>";
             echo "<strong>Line:</strong> " . $e->getLine() . "<br>";
@@ -71,7 +58,6 @@ class AdminProjectController
         }
     }
 
-    // 1.1 صفحه تمام بازدیدکنندگان
     public function allVisitors(): void
     {
         $aModel = new Analytics();
@@ -83,7 +69,6 @@ class AdminProjectController
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    // 2. مشاهده جزئیات یک بازدیدکننده خاص
     public function visitorDetails(array $params): void
     {
         $uuid = $params['uuid'] ?? '';
@@ -102,7 +87,6 @@ class AdminProjectController
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    // 3. فرم ایجاد پروژه
     public function create(): void
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -116,7 +100,6 @@ class AdminProjectController
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    // 4. فرم ویرایش پروژه
     public function edit(array $params): void
     {
         $id = (int)($params['id'] ?? 0);
@@ -134,14 +117,12 @@ class AdminProjectController
         require __DIR__ . '/../Views/layouts/admin.php';
     }
 
-    // 5. عملیات آپدیت
     public function update(array $params): void
     {
         $id = (int)($params['id'] ?? 0);
         $this->handleSave($id);
     }
 
-    // 6. حذف پروژه
     public function delete(array $params): void
     {
         $id = (int)($params['id'] ?? 0);
@@ -160,7 +141,6 @@ class AdminProjectController
         exit;
     }
 
-    // 7. منطق ذخیره‌سازی (Create/Update)
     private function handleSave(?int $id = null): void
     {
         $csrf = $_POST['csrf'] ?? '';
@@ -177,7 +157,6 @@ class AdminProjectController
             exit;
         }
 
-        // اسلاگ هوشمند
         $userSlug = trim($_POST['slug'] ?? '');
         $baseSlug = !empty($userSlug) ? $this->slugify($userSlug) : $this->slugify($title);
         if (empty($baseSlug)) $baseSlug = 'project-' . time();
@@ -199,12 +178,10 @@ class AdminProjectController
             'seo_keywords' => trim($_POST['seo_keywords'] ?? ''),
         ];
 
-        // آپلود عکس
         if (!empty($_FILES['image']['name'])) {
             $upload = $this->uploadImage($_FILES['image']);
             if ($upload['success']) {
                 $data['image_path'] = $upload['path'];
-                // حذف عکس قدیمی در صورت ویرایش
                 if ($id) {
                     $old = $model->getById($id);
                     if ($old && !empty($old['image_path'])) {

@@ -5,18 +5,16 @@ namespace App\Traits;
 
 use finfo;
 use RuntimeException;
-use GdImage;
 
 trait SecureFileUpload
 {
     protected function uploadImage(array $file): array
     {
-        // 1. بررسی خطا
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             return ['success' => false, 'message' => 'Upload error code: ' . $file['error']];
         }
 
-        // 2. بررسی فرمت
+        // Trust the detected MIME type, not the client-supplied filename.
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($file['tmp_name']);
         $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -25,25 +23,20 @@ trait SecureFileUpload
             return ['success' => false, 'message' => 'Invalid file format.'];
         }
 
-        // 3. ساخت نام فایل
         $baseName = $this->sanitizeFilename(pathinfo($file['name'], PATHINFO_FILENAME));
         $destName = $baseName . '-' . bin2hex(random_bytes(6)) . '.webp';
 
-        // 4. >>> اصلاح مسیر برای InfinityFree <<<
-        // به جای استفاده از آدرس‌های پیچیده سرور، از مسیر نسبی اسکریپت استفاده می‌کنیم.
-        // این یعنی پوشه uploads دقیقا کنار index.php ساخته می‌شود.
+        // Keep uploads next to the entry script for shared-hosting compatibility.
         $scriptDir = dirname($_SERVER['SCRIPT_FILENAME']); 
         $uploadDir = $scriptDir . '/uploads';
 
-        // ساخت پوشه (بدون ساخت .htaccess مزاحم)
         if (!is_dir($uploadDir)) {
-            // سطح دسترسی 0755 استانداردترین حالت برای InfinityFree است
             @mkdir($uploadDir, 0755, true);
         }
         
         $destPath = $uploadDir . '/' . $destName;
 
-        // 5. پردازش تصویر (تبدیل به WebP)
+        // Re-encode to WebP to normalize the image and strip embedded metadata.
         try {
             $image = match ($mime) {
                 'image/jpeg' => imagecreatefromjpeg($file['tmp_name']),
@@ -55,7 +48,6 @@ trait SecureFileUpload
 
             if (!$image) throw new RuntimeException('Failed to process image');
 
-            // تغییر سایز
             $maxWidth = 1200;
             $width = imagesx($image);
             $height = imagesy($image);
@@ -67,21 +59,17 @@ trait SecureFileUpload
                 imagealphablending($resized, false);
                 imagesavealpha($resized, true);
                 imagecopyresampled($resized, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
-                // imagedestroy($image);
                 $image = $resized;
             }
 
-            // ذخیره
             if (!imagewebp($image, $destPath, 80)) {
                 throw new RuntimeException('Failed to save WebP file');
             }
-            // imagedestroy($image);
 
         } catch (\Throwable $e) {
             return ['success' => false, 'message' => 'Processing error: ' . $e->getMessage()];
         }
 
-        // 6. بازگشت مسیر برای دیتابیس
         $dbPath = '/uploads/' . $destName;
 
         return ['success' => true, 'path' => $dbPath, 'mime' => 'image/webp'];
@@ -93,5 +81,4 @@ trait SecureFileUpload
         return preg_replace('/[^A-Za-z0-9_\.-]/', '', $name) ?: 'image';
     }
     
-    // متد ensureUploadDir حذف شد چون در هاست‌های رایگان دردسر ایجاد می‌کرد
 }

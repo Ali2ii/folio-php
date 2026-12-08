@@ -6,7 +6,6 @@ $csrf = Security::generateCsrfToken();
 $error = $_SESSION['flash_error'] ?? null;
 unset($_SESSION['flash_error']);
 
-// دریافت تنظیمات برای فاوآیکون
 $settings = (new Setting())->getAll();
 $favicon = $settings['favicon'] ?? '';
 ?>
