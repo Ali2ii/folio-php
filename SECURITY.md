@@ -1,13 +1,13 @@
 # Security Policy
 
-## Supported Versions
+## Maintenance Status
 
-folio-php is actively maintained on the latest release line. Security fixes are
-provided for the versions listed below.
+folio-php is community-maintained on a best-effort basis. This is a reference
+open-source release, and security-fix pull requests are welcome.
 
 | Version | Supported |
 | --- | --- |
-| 1.x (latest) | Yes |
+| 1.x (latest) | Best-effort |
 | < 1.0 | No |
 
 ## Reporting a Vulnerability
@@ -15,10 +15,8 @@ provided for the versions listed below.
 Please do **not** open a public GitHub issue for security vulnerabilities.
 
 Preferred method: use GitHub's private vulnerability reporting feature
-("Security" tab -> "Report a vulnerability") for this repository.
-
-If private reporting is unavailable, contact the maintainers at
-`security@example.com`.
+("Security" tab -> "Report a vulnerability") for this repository. Public
+GitHub issues are not appropriate for security reports.
 
 Please include:
 
@@ -30,10 +28,11 @@ Please include:
 
 ## What to Expect
 
-- We will acknowledge receipt within 3 business days.
-- We will investigate and keep you informed of progress.
+- We will review reports on a best-effort basis.
+- We will investigate and keep you informed of progress when possible.
 - We will credit reporters in the advisory unless you prefer to remain anonymous.
-- Please allow us reasonable time to release a fix before public disclosure.
+- Please allow the community reasonable time to release a fix before public
+  disclosure.
 
 ## Scope
 

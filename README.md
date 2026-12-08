@@ -7,12 +7,19 @@
 <p align="center">
   A lightweight, zero-dependency portfolio &amp; CMS built with plain PHP 8.3, MySQL, and Docker.
 </p>
-# folio-php
 
-folio-php is a lightweight portfolio and content-management application built
-with plain PHP, MySQL, and Apache. It ships with a public project showcase, an
-admin dashboard, basic visitor analytics, SEO support, and a token-protected
-JSON API for mobile clients.
+## Project Status & Background
+
+`folio-php` is an open-source reference/showcase release of a personal portfolio
+CMS originally built with plain PHP to meet real day-to-day needs. Its source
+code was never publicly released before; it ran in production for a limited time
+and has since been superseded by a newer **React + Node.js** version live at
+[aliasghar.ia-a.dev](https://aliasghar.ia-a.dev).
+
+This repository is shared as a **community-driven** project under
+**GNU AGPL-3.0**. If you deploy or customize it, please **fork** the repository,
+keep any modifications open-source under AGPL-3.0, and submit **Pull Requests**
+for security updates or improvements so the community benefits.
 
 ## Features
 
@@ -107,15 +114,20 @@ JSON API for mobile clients.
 
 ## Docker Installation
 
-Build the image:
+The quickest way to start the full stack is Docker Compose:
+
+```bash
+docker compose up -d
+```
+
+This starts the application at `http://localhost:8080` and Adminer at
+`http://localhost:8081`. If port `8080` is already in use, set `APP_PORT` in
+`.env` (for example, `APP_PORT=8090`) before running the command.
+
+To build and run the application image manually:
 
 ```bash
 docker build -t folio-php .
-```
-
-Run it with your environment file mounted read-only:
-
-```bash
 docker run --rm -p 8080:80 \
   -v "$(pwd)/.env:/var/www/html/.env:ro" \
   folio-php
@@ -189,4 +201,4 @@ Please report vulnerabilities according to [SECURITY.md](SECURITY.md).
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [GNU AGPL-3.0 License](LICENSE) — Copyright (c) 2026 Ali Asghar Yaqubi. Any modified or hosted versions must remain open-source under the same license.

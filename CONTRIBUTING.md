@@ -3,6 +3,10 @@
 Thanks for your interest in improving `folio-php`. This guide explains how to
 prepare a change and submit a pull request.
 
+If you fork and deploy `folio-php`, please share security fixes and improvements
+back through pull requests. By contributing, you agree that your changes are
+licensed under the GNU AGPL-3.0, the same license as this repository.
+
 ## Before You Start
 
 - Search existing issues and pull requests to avoid duplicate work.
@@ -61,18 +65,19 @@ pull request.
    find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
    ```
 
-2. Scan your changes for accidental secrets:
+2. Review exactly what you are about to commit:
 
    ```bash
-   grep -rnE "password|secret|api[_-]?key|token" \
-     --exclude-dir=.git --exclude-dir=vendor .
+   git status
+   git diff
+   git diff --cached
    ```
+
+   Confirm `.env`, `installed.lock`, log files, uploads, and credentials are not
+   staged. `git status` should show only the files you intend to submit.
 
 3. Exercise the pages you changed in a browser, including error paths and form
    validation.
-
-4. Confirm that `git status` does not contain `.env`, log files, uploaded files,
-   or other generated artifacts.
 
 ## Code Guidelines
 
