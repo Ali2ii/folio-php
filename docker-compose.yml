@@ -1,0 +1,46 @@
+services:
+  app:
+    build: .
+    image: folio-php
+    container_name: folio-php-app
+    ports:
+      - "8085:80"
+    volumes:
+      - ./.env:/var/www/html/.env:ro
+      - ./public/uploads:/var/www/html/public/uploads
+      - ./storage/logs:/var/www/html/storage/logs
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mariadb:11
+    container_name: folio-php-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS:-root_dev_pass}
+      MYSQL_DATABASE: ${DB_NAME:-portfolio}
+      MYSQL_USER: ${DB_USER:-folio_user}
+      MYSQL_PASSWORD: ${DB_PASS:-folio_dev_pass}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  adminer:
+    image: adminer:latest
+    container_name: folio-php-adminer
+    ports:
+      - "8081:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    depends_on:
+      - db
+    restart: unless-stopped
+
+volumes:
+  db_data:

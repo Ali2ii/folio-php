@@ -1,3 +1,12 @@
+<p align="center">
+  <img src="docs/screenshots/cover.jpeg" alt="folio-php banner" width="100%" />
+</p>
+
+<h1 align="center">folio-php</h1>
+
+<p align="center">
+  A lightweight, zero-dependency portfolio &amp; CMS built with plain PHP 8.3, MySQL, and Docker.
+</p>
 # folio-php
 
 folio-php is a lightweight portfolio and content-management application built
@@ -15,6 +24,24 @@ JSON API for mobile clients.
 - Mobile JSON API protected by an API key and JWT bearer tokens
 - Security headers, secure sessions, login rate limiting, and CSRF protection
 - Docker image based on `php:8.3-apache`
+
+## Screenshots
+
+### Public Portfolio
+
+| Bento Homepage | Project Detail View |
+| :---: | :---: |
+| <img src="docs/screenshots/home-bento.jpg" alt="Public Bento Portfolio Homepage" width="100%" /> | <img src="docs/screenshots/project-detail.jpg" alt="Project Detail Page" width="100%" /> |
+
+### Admin Dashboard & CMS
+
+| Analytics & Projects Dashboard | Edit Project & Live Google SEO Preview |
+| :---: | :---: |
+| <img src="docs/screenshots/admin-dashboard.jpg" alt="Admin Analytics Dashboard" width="100%" /> | <img src="docs/screenshots/admin-edit-project.jpg" alt="Edit Project with Live SEO Preview" width="100%" /> |
+
+| New Project Composer | General Settings & Work Status Badges |
+| :---: | :---: |
+| <img src="docs/screenshots/admin-new-project.png" alt="New Project Form" width="100%" /> | <img src="docs/screenshots/admin-settings.jpg" alt="General Settings" width="100%" /> |
 
 ## Tech Stack
 
